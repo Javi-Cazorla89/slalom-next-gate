@@ -3,7 +3,8 @@
     python train.py pilot A 100         the pilot, agent A, training seed 100
     python train.py main B 7            the main experiment, agent B, training seed 7
 
-make_agent, agent_settings, versions and save_run are the functions of Lab 8 with the names of this project."""
+make_agent, agent_settings, versions and train_and_test follow the functions of Lab 8. No result is ever overwritten: to
+repeat a run, move its files away first, or the script stops at the end."""
 import csv
 import json
 import platform
@@ -21,14 +22,14 @@ from slalom import DT, GATES, SPACINGS, STRIDE, VIEWS, Slalom, course
 
 STEPS = 1_024_000                               # decisions in each training run
 TEST_EVERY = 102_400                            # decisions between two points of the learning curve
-HIDDEN, NOISE_SD, RANDOM_STEPS = [64, 64], 0.15, 10_000
+HIDDEN, NOISE_SD, RANDOM_STEPS = [64, 64], 0.15, 10_000    # Lab 8's network and noise; random steers for the first 1%
 COURSES = {"curve": (1, 20), "pilot": (2, 100), "main": (3, 400)}       # random seed and number of unseen courses
 
 
 def unseen_courses(name):
     """The test courses called name, the same every time. Each course is used at every spacing."""
     seed, number = COURSES[name]
-    rng = np.random.default_rng([2027, seed])
+    rng = np.random.default_rng([2027, seed])           # 2027 keeps these courses apart from the training courses
     return [course(rng) for _ in range(number)]
 
 
@@ -42,14 +43,14 @@ def make_agent(view, seed):
 
 def descend(agent, env, gates, spacing):
     """One descent without exploration noise. Returns the number of gates cleared and the path, a list of (time,
-    sideways position, sideways speed) with one entry for each decision."""
+    sideways position, sideways speed) at the start and after each decision."""
     seen, _ = env.reset(options=(gates, spacing))
     path, missed, finished = [(0.0, env.x, env.u)], False, False
     while not (missed or finished):
         action, _ = agent.predict(seen, deterministic=True)
         seen, _, missed, finished, _ = env.step(action)
         path.append((len(path) * DT, env.x, env.u))
-    return env.gate - missed, path
+    return env.gate, path
 
 
 def test(agent, view, name):
@@ -70,7 +71,8 @@ def agent_settings(agent):
             "batch_size": agent.batch_size, "buffer_size": agent.buffer_size, "learning_starts": agent.learning_starts,
             "train_freq": agent.train_freq.frequency, "gradient_steps": agent.gradient_steps,
             "policy_delay": agent.policy_delay, "hidden": agent.policy.net_arch, "action_noise": repr(agent.action_noise),
-            "target_policy_noise": agent.target_policy_noise, "target_noise_clip": agent.target_noise_clip}
+            "target_policy_noise": agent.target_policy_noise, "target_noise_clip": agent.target_noise_clip,
+            "n_critics": agent.policy.critic.n_critics}
 
 
 def versions():
