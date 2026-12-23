@@ -3,7 +3,8 @@
     python hopper.py TD3 0              trains TD3 with training seed 0 and tests it every 5,000 steps
 
 The ten saved runs were made on 13 December 2026 for my earlier coursework project. This is a shorter version of the code
-that made them, and it gives the same numbers."""
+that made them, and it gives the same numbers. No result is ever overwritten: to repeat a run, move its files away
+first, or the script stops at the end."""
 import json
 import sys
 import time

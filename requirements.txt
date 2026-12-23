@@ -1,0 +1,9 @@
+# Python 3.11
+stable_baselines3==2.9.2
+gymnasium[mujoco]==1.2.3
+mujoco==3.17.0
+torch==2.15.0
+numpy==2.4.6
+scipy==1.17.1
+matplotlib==3.11.2
+pytest==9.2.0
