@@ -1,7 +1,8 @@
-"""Checks of the simulator. Run them with: python -m pytest -q"""
+"""Checks of the simulator and of best.py. Run them with: python -m pytest -q"""
 import numpy as np
 import pytest
 
+from best import best
 from slalom import DT, GATES, GRIP, SIDESTEP, SPACINGS, STRIDE, VIEWS, Slalom, course, shortest_gap
 from train import unseen_courses
 
@@ -67,3 +68,7 @@ def test_unseen_courses_are_fixed_and_separate():
     main, pilot = unseen_courses("main"), unseen_courses("pilot")
     assert main == unseen_courses("main") and len(main) == 400
     assert not any(gates in main for gates in pilot)
+
+
+def test_perfect_skier_can_only_guess_at_9_m():
+    assert best("A", 9.0) == pytest.approx(100 / 2 ** 9)                # nine gates to guess, each with a chance of 1/2

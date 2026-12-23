@@ -107,28 +107,33 @@ def figure_hopper():
     _save(fig, "fig3_hopper")
 
 
-def draw_runs(ax, percent, view, shift, label):
-    """One line of Figure 4: the mean over the runs at each spacing, its 95% bootstrap interval, and a dot for each run."""
+def draw_runs(ax, percent, perfect, view, shift, label):
+    """One line of Figure 4: the mean over the runs at each spacing, its 95% bootstrap interval, a dot for each run, and
+    a circle for a perfect skier (from best.py)."""
     low, high = zip(*[bootstrap_ci(percent[:, j]) for j in range(len(SPACINGS))])
     ax.fill_between(SPACINGS, low, high, color=COLOURS[view], alpha=0.2, linewidth=0)
     ax.plot(SPACINGS, percent.mean(axis=0), LINES[view], color=COLOURS[view], linewidth=1.8, label=label)
     for run in percent:
         ax.plot(SPACINGS + shift, run, "o", color=COLOURS[view], markersize=2.2, alpha=0.4, markeredgewidth=0)
+    ax.plot(SPACINGS + shift, perfect, "o", markerfacecolor="none", markeredgecolor=COLOURS[view], markersize=5,
+            markeredgewidth=0.9)
 
 
 def figure_completion():
     """Figure 4, the main result: the courses finished by each agent at each gate spacing, and what the two extra pieces
-    of information add."""
-    percent = finished("main")
+    of information add. On the right, a line above its circle means that the agent with less information also fell
+    further short of a perfect skier."""
+    percent, perfect = finished("main"), np.genfromtxt("results/best.csv", delimiter=",", names=True)
     fig, (left, right) = plt.subplots(1, 2, figsize=(7.0, 2.8))
     for shift, (view, name) in zip((-0.3, 0, 0.3), VIEWS.items()):
-        draw_runs(left, percent[view], view, shift, f"{view}: {name}")
-    draw_runs(right, percent["B"] - percent["A"], "B", -0.15, "B \u2212 A: knowing the side")
-    draw_runs(right, percent["C"] - percent["B"], "C", 0.15, "C \u2212 B: knowing the exact gate")
+        draw_runs(left, percent[view], perfect[view], view, shift, f"{view}: {name}")
+    draw_runs(right, percent["B"] - percent["A"], perfect["B"] - perfect["A"], "B", -0.15, "B \u2212 A: knowing the side")
+    draw_runs(right, percent["C"] - percent["B"], perfect["C"] - perfect["B"], "C", 0.15, "C \u2212 B: knowing the exact gate")
     right.axhline(0, color=GREY, linewidth=1, zorder=0)
     left.set_ylabel("Courses finished (%)")
     right.set_ylabel("Gain (percentage points)")
     for ax in (left, right):
+        ax.plot([], [], "o", markerfacecolor="none", markeredgecolor="black", markersize=5, label="perfect skier")
         ax.set_xlabel("Gate spacing (m)")
         ax.set_xticks(SPACINGS[::2])
         ax.legend(frameon=False)

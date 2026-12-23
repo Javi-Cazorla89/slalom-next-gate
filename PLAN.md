@@ -223,3 +223,7 @@ Added on 23 December 2026, after the nine pilot runs and before any main run. Cl
 - At 9 m, 30 of the 400 main courses can't be finished by anyone, so 92.5% is the most any agent can reach there.
 - Clearing gate ten ends the descent, but TD3 learns as if the slope went on, because the agents aren't told which gate they are at.
 - Only C is told the gate spacing, as part of the exact position. A and B can partly work it out from their own movement.
+
+**Added on 23 December 2026 while the main runs were training, before any of their results were looked at**
+
+- Figure 4 also shows, as circles, how a perfect skier would do with each agent's view (left) and the differences between those numbers (right). `best.py` works this out backwards from gate ten, without any training. Finer checks put its numbers within about 3 points of the exact ones.
