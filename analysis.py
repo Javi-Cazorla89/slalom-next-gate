@@ -1,9 +1,10 @@
 """Turns the raw results into the numbers of the paper.
 
+    python analysis.py hopper       prints the results of the Hopper runs
     python analysis.py pilot        checks the pilot against the rule in PLAN.md
     python analysis.py main         prints the results of the main experiment and saves them in results/main.csv
 
-bootstrap_ci is the function of Lab 8."""
+bootstrap_ci and diff_ci are the functions of Lab 8."""
 import csv
 import sys
 
@@ -27,6 +28,14 @@ def bootstrap_ci(x, statistic=np.mean, level=0.95, seed=0):
     return float(res.confidence_interval.low), float(res.confidence_interval.high)
 
 
+def diff_ci(a, b, seed=0):
+    """The difference of the means, mean(b) minus mean(a), and its 95% bootstrap interval."""
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    rng = np.random.default_rng(seed)
+    boots = [rng.choice(b, len(b)).mean() - rng.choice(a, len(a)).mean() for _ in range(10000)]
+    return float(b.mean() - a.mean()), float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))
+
+
 def read(name):
     """A file of raw results, with its columns by name."""
     return np.genfromtxt(f"results/raw/{name}.csv", delimiter=",", names=True)
@@ -44,9 +53,11 @@ def finished(stage):
 def within_reach(stage, spacing):
     """How well placed the skier is on leaving gate 2: the percentage of unseen courses on which gate 3 is then within
     reach, for each run. It is within reach if full steer, ut + at^2/2, covers the distance d to its nearer edge. This is
-    the same as L_min <= spacing. Missing gate 1 counts as out of reach."""
+    L_min <= spacing, but it also works when the skier is already level with gate 3: d is then negative and L_min may not
+    exist. Missing gate 1 or gate 2 counts as out of reach."""
     t = spacing / SPEED
-    two, three = np.array([gates[1:3] for gates in unseen_courses(stage)]).transpose(1, 0, 2)
+    courses = np.array(unseen_courses(stage))               # [course, gate, (centre, half-width)]
+    two, three = courses[:, 1], courses[:, 2]
     side = np.sign(three[:, 0] - two[:, 0])
     percent = {}
     for view in VIEWS:
@@ -56,22 +67,29 @@ def within_reach(stage, spacing):
             run = run[run["spacing"] == spacing]
             d = side * (three[:, 0] - run["x_gate2"]) - three[:, 1]
             reach = side * run["u_gate2"] * t + GRIP * t ** 2 / 2 >= d
-            percent[view].append(100 * np.mean(reach & (run["gates"] > 0)))
+            percent[view].append(100 * np.mean(reach & (run["gates"] > 1)))
         percent[view] = np.array(percent[view])
     return percent
 
 
 def hopper_curves():
-    """The Hopper runs: the training steps at each test, the mean return of each run at each test as an array [training
-    seed, test] for TD3 and for DDPG, and the mean return of random actions."""
+    """The Hopper runs: the training steps at each test, and the mean return of each run at each test as an array
+    [training seed, test] for TD3 and for DDPG."""
     curves = {}
     for method in ("TD3", "DDPG"):
-        runs = [np.genfromtxt(f"results/raw/hopper_{method}_seed{seed}.csv", delimiter=",", skip_header=1, usecols=(2, 4))
-                for seed in range(5)]
-        steps = np.unique(runs[0][:, 0])
-        curves[method] = np.array([run[:, 1].reshape(len(steps), 10).mean(axis=1) for run in runs])      # ten test episodes
-    random = np.genfromtxt("results/raw/hopper_random_seed3000.csv", delimiter=",", skip_header=1, usecols=4)
-    return steps, curves, random.mean()
+        runs = [read(f"hopper_{method}_seed{seed}") for seed in range(5)]
+        curves[method] = np.array([run["return_"].reshape(-1, 10).mean(axis=1) for run in runs])     # ten test episodes
+    return np.unique(runs[0]["step"]), curves                   # numpy renames the column "return" to "return_"
+
+
+def hopper_results():
+    """The mean return of the Hopper runs at the last test, and TD3 less DDPG: first with the runs paired by training seed,
+    then not paired."""
+    td3, ddpg = (returns[:, -1] for returns in hopper_curves()[1].values())
+    pairs = ("TD3", td3), ("DDPG", ddpg), ("TD3 - DDPG, paired", td3 - ddpg)
+    rows = [(name, x.mean(), *bootstrap_ci(x)) for name, x in pairs] + [("TD3 - DDPG, not paired", *diff_ci(ddpg, td3))]
+    for name, mean, low, high in rows:
+        print(f"{name:25s} {mean:7.1f}  [{low:.1f}, {high:.1f}]")
 
 
 def check_pilot():
@@ -107,4 +125,4 @@ def main_results():
 
 
 if __name__ == "__main__":
-    {"pilot": check_pilot, "main": main_results}[sys.argv[1]]()
+    {"hopper": hopper_results, "pilot": check_pilot, "main": main_results}[sys.argv[1]]()
