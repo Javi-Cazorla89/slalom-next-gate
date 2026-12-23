@@ -66,7 +66,7 @@ def figure_views():
 
 
 def figure_physics(d=3.0):
-    """Figure 2: the tightest path to a gate edge 3 m away, for three sideways speeds on leaving the last gate."""
+    """Figure 2: the tightest path to a gate edge 3 m away, for three sideways speeds on leaving the previous gate."""
     fig, ax = plt.subplots(figsize=(3.5, 2.7))
     for u, name, line, spot in ((3, "3 m/s towards\nthe next gate", "-", (3.4, 2.15)), (0, "straight", "--", (7.3, 0.72)),
                                 (-3, "3 m/s away from\nthe next gate", ":", (4.6, -0.78))):
@@ -81,8 +81,8 @@ def figure_physics(d=3.0):
         ax.axvline(gap, color=GREY, linewidth=1, linestyle="--", zorder=0)
         ax.text(gap + 0.2, -0.78, f"{gap} m gap", color="#555555", fontsize=7, va="center")
     ax.text(0.2, d - 0.1, "edge of the next gate", color="#555555", fontsize=7, va="top")
-    ax.set_xlabel("Downhill distance from the last gate (m)")
-    ax.set_ylabel("Distance towards the next gate (m)")
+    ax.set_xlabel("Downhill distance from the previous gate (m)")
+    ax.set_ylabel("Sideways distance towards the next gate (m)")
     ax.set_xlim(0, 17)
     ax.set_ylim(-1.2, 3.9)
     ax.set_xticks(range(0, 17, 4))
@@ -127,7 +127,7 @@ def figure_completion():
     fig, (left, right) = plt.subplots(1, 2, figsize=(7.0, 2.8))
     for shift, (view, name) in zip((-0.3, 0, 0.3), VIEWS.items()):
         draw_runs(left, percent[view], perfect[view], view, shift, f"{view}: {name}")
-    draw_runs(right, percent["B"] - percent["A"], perfect["B"] - perfect["A"], "B", -0.15, "B \u2212 A: knowing the side")
+    draw_runs(right, percent["B"] - percent["A"], perfect["B"] - perfect["A"], "B", -0.15, "B \u2212 A: knowing the direction")
     draw_runs(right, percent["C"] - percent["B"], perfect["C"] - perfect["B"], "C", 0.15, "C \u2212 B: knowing the exact gate")
     right.axhline(0, color=GREY, linewidth=1, zorder=0)
     left.set_ylabel("Courses finished (%)")
