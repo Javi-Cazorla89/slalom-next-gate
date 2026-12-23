@@ -1,0 +1,112 @@
+"""Draws the figures of the paper from the raw results.
+
+    python figures.py
+
+_style, _save and bootstrap_ci are the functions of Lab 8."""
+import matplotlib.pyplot as plt
+import numpy as np
+
+from analysis import bootstrap_ci, hopper_curves
+from slalom import DT, GRIP, SPEED, VIEWS, shortest_gap
+from train import unseen_courses
+
+COLOURS = {"A": "#7B4FA3", "B": "#009E73", "C": "#C27C00", "TD3": "#D55E00", "DDPG": "#0072B2"}
+GREY = "#8a8a8a"
+plt.rcParams.update({"font.size": 8, "axes.titlesize": 8, "legend.fontsize": 7, "pdf.fonttype": 42})
+
+
+def _style(ax):
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", color="#e5e5e5", linewidth=0.8)
+    ax.set_axisbelow(True)
+
+
+def _save(fig, name):
+    fig.savefig(f"figures/{name}.pdf", bbox_inches="tight")
+    fig.savefig(f"figures/{name}.png", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
+def draw_gate(ax, gate, y, **line):
+    """A gate as a horizontal opening between two poles, y metres down the slope."""
+    centre, half = gate
+    ax.plot([centre - half, centre + half], [y, y], marker="o", markersize=4, **line)
+
+
+def figure_views():
+    """Figure 1: the same approach as each of the three agents sees it. Drawn from the first unseen course."""
+    one, two = unseen_courses("main")[0][:2]
+    gap, side = 12.0, np.sign(two[0] - one[0])
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 3.1), sharex=True, sharey=True)
+    for ax, (view, name) in zip(axes, VIEWS.items()):
+        ax.plot(0, 0, marker="v", color="black", markersize=7)
+        ax.text(0.7, 0, "skier", va="center")
+        draw_gate(ax, one, gap, color=COLOURS[view], linewidth=2)
+        ax.text(one[1] + 0.5, gap, "gate 1", va="center")
+        ax.set_title(f"{view}: {name}")
+        if view == "C":
+            draw_gate(ax, two, 2 * gap, color=COLOURS[view], linewidth=2)
+            ax.text(two[0] + two[1] + 0.5, 2 * gap, f"gate 2\n{gap:.0f} m below,\n{2 * two[1]:.1f} m wide", va="center")
+            ax.annotate("", (two[0], 1.5 * gap), (0, 1.5 * gap), arrowprops={"arrowstyle": "->", "color": COLOURS[view]})
+            ax.text(two[0] / 2, 1.5 * gap - 0.8, f"{abs(two[0]):.1f} m", ha="center")
+        else:
+            draw_gate(ax, two, 2 * gap, color="#c9c9c9", linewidth=1.2, linestyle=":")
+            ax.text(two[0], 2 * gap + 1.6, "gate 2, not seen", ha="center", color=GREY)
+        if view == "B":
+            ax.annotate("", (side * 3, 1.5 * gap), (0, 1.5 * gap), arrowprops={"arrowstyle": "->", "color": COLOURS[view], "linewidth": 2})
+            ax.text(side * 1.5, 1.5 * gap - 0.8, "left" if side < 0 else "right", ha="center")
+        ax.set_xlabel("Sideways (m)")
+        ax.spines[["top", "right"]].set_visible(False)
+    axes[0].set_ylabel("Downhill (m)")
+    axes[0].set_ylim(28, -1.5)
+    axes[0].set_xlim(-9, 9)
+    _save(fig, "fig1_views")
+
+
+def figure_physics(d=3.0):
+    """Figure 2: the tightest path to a gate edge 3 m away, for three sideways speeds on leaving the last gate."""
+    fig, ax = plt.subplots(figsize=(3.5, 2.7))
+    for u, name, line, spot in ((3, "3 m/s towards\nthe next gate", "-", (3.4, 2.15)), (0, "straight", "--", (7.3, 0.72)),
+                                (-3, "3 m/s away from\nthe next gate", ":", (4.6, -0.78))):
+        need = float(shortest_gap(u, d))
+        t = np.linspace(0, need / SPEED, 60)
+        ax.plot(SPEED * t, u * t + GRIP * t ** 2 / 2, line, color="black", linewidth=1.6)
+        ax.plot(need, d, "o", color="black", markersize=5)
+        ax.text(need + 0.6, d + 0.2, f"{need:.1f} m", ha="right")
+        ax.text(*spot, name, fontsize=7, ha="center", va="center")
+    ax.axhline(d, color=GREY, linewidth=1, zorder=0)
+    for gap in (9, 12):
+        ax.axvline(gap, color=GREY, linewidth=1, linestyle="--", zorder=0)
+        ax.text(gap + 0.2, -0.78, f"{gap} m gap", color="#555555", fontsize=7, va="center")
+    ax.text(0.2, d - 0.1, "edge of the next gate", color="#555555", fontsize=7, va="top")
+    ax.set_xlabel("Downhill distance from the last gate (m)")
+    ax.set_ylabel("Distance towards the next gate (m)")
+    ax.set_xlim(0, 17)
+    ax.set_ylim(-1.2, 3.9)
+    ax.set_xticks(range(0, 17, 4))
+    ax.spines[["top", "right"]].set_visible(False)
+    _save(fig, "fig2_physics")
+
+
+def figure_hopper():
+    """Figure 3: the mean test return of TD3 and DDPG on Hopper, with a 95% bootstrap interval over five seeds."""
+    fig, ax = plt.subplots(figsize=(3.5, 2.5))
+    steps, curves, random = hopper_curves()
+    for method, c in curves.items():
+        low, high = zip(*[bootstrap_ci(c[:, j]) for j in range(c.shape[1])])
+        ax.fill_between(steps / 1000, low, high, color=COLOURS[method], alpha=0.2, linewidth=0)
+        ax.plot(steps / 1000, c.mean(axis=0), color=COLOURS[method], linewidth=1.6, label=f"{method} (n = {len(c)})")
+    ax.axhline(random, color=GREY, linestyle="--", linewidth=1, label="random actions")
+    ax.set_xlabel("Training steps (thousands)")
+    ax.set_ylabel("Mean return")
+    ax.set_xlim(0, 300)
+    ax.set_ylim(0, None)
+    _style(ax)
+    ax.legend(frameon=False, loc="upper left")
+    _save(fig, "fig3_hopper")
+
+
+if __name__ == "__main__":
+    figure_views()
+    figure_physics()
+    figure_hopper()
