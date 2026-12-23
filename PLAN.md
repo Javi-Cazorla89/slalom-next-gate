@@ -207,3 +207,19 @@ Everything above is the original plan, unchanged. The decisions below were made 
 - Everything else, including C − B, describes the results and isn't a test.
 - Every run counts. A run that finishes under half of the 24 m courses is called failed and still counts. A run is only repeated if the software crashes, with the same seed.
 - Leaving a gate well placed means that gate 3 is still within reach on passing gate 2, by the formula in section 4. This is measured at 12 m.
+
+## 12. After the pilot
+
+Added on 23 December 2026, after the nine pilot runs and before any main run. Claude Code suggested the points below.
+
+**The pilot passed.** The code tests pass. At 24 m, A finished 100, 100 and 100% of the courses, B 100, 100 and 100%, and C 68, 100 and 100%. In that weaker run, C heads for the next gate too early when two left turns follow each other, and passes the wrong side of the pole by about 10 cm.
+
+**The training stays the same.** From about 300,000 steps the learning curves are level for all three agents, so 1,024,000 steps are enough.
+
+**What section 11 left open**
+
+- The hypothesis is supported if both intervals of the primary comparison are wholly above zero, and wrong if either is wholly below zero. Otherwise the result is inconclusive.
+- A skier who misses gate 1 or gate 2 doesn't count as well placed. The first version of the analysis missed the gate 2 case. The distance d in the formula runs to the nearer edge of gate 3.
+- At 9 m, 30 of the 400 main courses can't be finished by anyone, so 92.5% is the most any agent can reach there.
+- Clearing gate ten ends the descent, but TD3 learns as if the slope went on, because the agents aren't told which gate they are at.
+- Only C is told the gate spacing, as part of the exact position. A and B can partly work it out from their own movement.
