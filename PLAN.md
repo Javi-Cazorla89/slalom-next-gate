@@ -182,3 +182,28 @@ Ultimately, I want to approach the same problem from both an engineering and a r
 I can use relatively simple mechanics to make a prediction, then investigate whether an RL agent learns behaviour consistent with that prediction.
 
 I'm happy for the hypothesis to be wrong. As long as I've designed a good experiment and can explain what happened, I think that makes for an interesting paper.
+
+## 11. Decisions made after the plan
+
+Everything above is the original plan, unchanged. The decisions below were made on 23 December 2026, before any pilot run. Claude Code suggested them. I chose the first two from the options it gave me.
+
+**Changes to the plan**
+
+- **Gate spacings run from 9 to 24 m, every 1.5 m**, in training and in testing. From 12 m up, the best possible skier who knows only the side already finishes every course, so 12–24 m couldn't test the third expectation in section 5. The primary comparison is still 12 m against 24 m.
+- **The brake holds 16 m/s in training too**, so the simulator matches the formula in section 4.
+
+**Details of the simulator**
+
+- The skier steers once every 1.5 m, so every gate falls exactly on a decision.
+- Gate 1 is straight below the start. Otherwise about one course in ten at 12 m is impossible for anyone.
+- Gates are 3.6–4.6 m wide and 2.5–5.8 m to the side of the last one, as in my earlier project.
+- A gate cleared earns 1. The descent ends at the first gate missed.
+
+**Pilot rule.** The pilot passes if the code tests pass and at least two of the three runs of every agent finish 90% of the courses at 24 m. If it fails, only the number of training steps changes, for all three agents. Pilot runs are never used to compare the agents.
+
+**Analysis**
+
+- Primary comparison: first B − A at 12 m, then whether B − A is larger at 12 m than at 24 m. Both use the 20 paired differences and a 95% bootstrap interval.
+- Everything else, including C − B, describes the results and isn't a test.
+- Every run counts. A run that finishes under half of the 24 m courses is called failed and still counts. A run is only repeated if the software crashes, with the same seed.
+- Leaving a gate well placed means that gate 3 is still within reach on passing gate 2, by the formula in section 4. This is measured at 12 m.

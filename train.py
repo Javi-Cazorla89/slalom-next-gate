@@ -17,17 +17,16 @@ import torch
 from stable_baselines3 import TD3
 from stable_baselines3.common.noise import NormalActionNoise
 
-from slalom import DT, GATES, SPEED, VIEWS, Slalom, course
+from slalom import DT, GATES, SPACINGS, STRIDE, VIEWS, Slalom, course
 
 STEPS = 1_024_000                               # decisions in each training run
 TEST_EVERY = 102_400                            # decisions between two points of the learning curve
 HIDDEN, NOISE_SD, RANDOM_STEPS = [64, 64], 0.15, 10_000
-TEST_SPACINGS = (12.0, 15.0, 18.0, 21.0, 24.0)
 COURSES = {"curve": (1, 20), "pilot": (2, 100), "main": (3, 400)}       # random seed and number of unseen courses
 
 
 def unseen_courses(name):
-    """The test courses called name, the same every time. They are used at every test spacing."""
+    """The test courses called name, the same every time. Each course is used at every spacing."""
     seed, number = COURSES[name]
     rng = np.random.default_rng([2027, seed])
     return [course(rng) for _ in range(number)]
@@ -54,13 +53,13 @@ def descend(agent, env, gates, spacing):
 
 
 def test(agent, view, name):
-    """Tests the agent on the courses called name at every test spacing. Returns one row for each descent: the spacing,
-    the course, the gates cleared, and the sideways position and speed on passing gate 1."""
+    """Tests the agent on the courses called name at every spacing. Returns one row for each descent: the spacing, the
+    course, the gates cleared, and the sideways position and speed on passing gate 2 (or gate 1, if that was missed)."""
     env, rows = Slalom(view), []
-    for spacing in TEST_SPACINGS:
+    for spacing in SPACINGS:
         for i, gates in enumerate(unseen_courses(name)):
             cleared, path = descend(agent, env, gates, spacing)
-            _, x, u = path[round(spacing / SPEED / DT)]
+            _, x, u = path[min(round(2 * spacing / STRIDE), len(path) - 1)]
             rows.append([spacing, i, cleared, round(x, 4), round(u, 4)])
     return rows
 
@@ -95,13 +94,14 @@ def train_and_test(stage, view, seed):
     while agent.num_timesteps < STEPS:
         agent.learn(TEST_EVERY, reset_num_timesteps=False)
         rows = test(agent, view, "curve")
-        curve += [[agent.num_timesteps, s, np.mean([r[2] == GATES for r in rows if r[0] == s])] for s in TEST_SPACINGS]
-        print(name, agent.num_timesteps, [round(float(c[2]), 2) for c in curve[-5:]], f"{time.time() - start:.0f} s", flush=True)
+        curve += [[agent.num_timesteps, s, np.mean([r[2] == GATES for r in rows if r[0] == s])] for s in SPACINGS]
+        print(name, agent.num_timesteps, f"{time.time() - start:.0f} s", flush=True)
     write_csv(name + "_curve", ["step", "spacing", "finished"], curve)
-    write_csv(name + "_test", ["spacing", "course", "gates", "x_gate1", "u_gate1"], test(agent, view, stage))
+    write_csv(name + "_test", ["spacing", "course", "gates", "x_gate2", "u_gate2"], test(agent, view, stage))
+    write_csv(name + "_path", ["time", "x", "u"], descend(agent, Slalom(view), unseen_courses(stage)[0], 12.0)[1])
     agent.save(f"models/{name}")
     config = {"stage": stage, "view": view, "sees": VIEWS[view], "seed": seed, "settings": agent_settings(agent),
-              "steps": STEPS, "test_every": TEST_EVERY, "test_spacings": TEST_SPACINGS, "test_courses": COURSES,
+              "steps": STEPS, "test_every": TEST_EVERY, "spacings": list(SPACINGS), "test_courses": COURSES,
               "seconds": round(time.time() - start), "versions": versions(), "date": time.strftime("%Y-%m-%d %H:%M")}
     with open(f"configs/{name}.json", "x") as f:
         json.dump(config, f, indent=2)

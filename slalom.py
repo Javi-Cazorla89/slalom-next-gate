@@ -10,7 +10,7 @@ GRIP = 13.0                             # largest sideways acceleration, m/s^2
 STRIDE = 1.5                            # downhill distance between two decisions
 DT = STRIDE / SPEED                     # the time between two decisions, about 0.09 s
 GATES = 10
-SPACINGS = np.arange(12.0, 24.1, STRIDE)        # training spacings, each a whole number of decisions
+SPACINGS = np.arange(9.0, 24.1, STRIDE)         # gate spacings from 9 to 24 m, each a whole number of decisions
 SIDESTEP, WIDTH = (2.5, 5.8), (3.6, 4.6)        # sideways distance between gate centres, and width of a gate
 VIEWS = {"A": "Reactive", "B": "Direction", "C": "Full preview"}
 
@@ -30,7 +30,7 @@ def course(rng):
 def shortest_gap(u, d):
     """The shortest gap, in metres, in which a skier can move d metres sideways, starting with sideways speed u towards
     the next gate: L_min = (v / a) (sqrt(u^2 + 2ad) - u)."""
-    return SPEED / GRIP * (np.sqrt(u ** 2 + 2 * GRIP * np.maximum(d, 0)) - u)
+    return SPEED / GRIP * (np.sqrt(u ** 2 + 2 * GRIP * d) - u)
 
 
 class Slalom(gym.Env):

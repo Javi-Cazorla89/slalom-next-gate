@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from slalom import DT, GATES, GRIP, SIDESTEP, STRIDE, VIEWS, Slalom, course, shortest_gap
+from slalom import DT, GATES, GRIP, SIDESTEP, SPACINGS, STRIDE, VIEWS, Slalom, course, shortest_gap
 from train import unseen_courses
 
 STRAIGHT = [(0.0, 2.0)] * (GATES + 2)                                   # every gate straight below the last
@@ -50,6 +50,10 @@ def test_agents_share_everything_else():
 def test_reward_counts_the_gates_cleared():
     assert run(STRAIGHT, 12.0, 0.0) == (10.0, 80, False, True)           # ten gates, eight decisions each
     assert run(LEFT, 12.0, 0.0) == (1.0, 16, True, False)                # clears gate 1, misses gate 2
+
+
+def test_every_gate_falls_on_a_decision():
+    assert (SPACINGS % STRIDE == 0).all() and (SPACINGS[0], SPACINGS[-1]) == (9, 24)
 
 
 def test_courses():
