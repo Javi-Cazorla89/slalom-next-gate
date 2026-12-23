@@ -6,11 +6,12 @@ _style, _save and bootstrap_ci are the functions of Lab 8."""
 import matplotlib.pyplot as plt
 import numpy as np
 
-from analysis import bootstrap_ci, hopper_curves
-from slalom import DT, GRIP, SPEED, VIEWS, shortest_gap
+from analysis import SEEDS, bootstrap_ci, finished, hopper_curves, read
+from slalom import GATES, GRIP, SPACINGS, SPEED, VIEWS, shortest_gap
 from train import unseen_courses
 
 COLOURS = {"A": "#7B4FA3", "B": "#009E73", "C": "#C27C00", "TD3": "#D55E00", "DDPG": "#0072B2"}
+LINES = {"A": "-", "B": "--", "C": ":"}          # lines that lie on top of each other can still be seen
 GREY = "#8a8a8a"
 plt.rcParams.update({"font.size": 8, "axes.titlesize": 8, "legend.fontsize": 7, "pdf.fonttype": 42})
 
@@ -47,7 +48,8 @@ def figure_views():
         if view == "C":
             draw_gate(ax, two, 2 * gap, color=COLOURS[view], linewidth=2)
             ax.text(two[0] + two[1] + 0.5, 2 * gap, f"gate 2\n{gap:.0f} m below,\n{2 * two[1]:.1f} m wide", va="center")
-            ax.annotate("", (two[0], 1.5 * gap), (0, 1.5 * gap), arrowprops={"arrowstyle": "->", "color": COLOURS[view]})
+            ax.annotate("", (two[0], 1.5 * gap), (0, 1.5 * gap),
+                        arrowprops={"arrowstyle": "->", "color": COLOURS[view], "shrinkA": 0, "shrinkB": 0})
             ax.text(two[0] / 2, 1.5 * gap - 0.8, f"{abs(two[0]):.1f} m", ha="center")
         else:
             draw_gate(ax, two, 2 * gap, color="#c9c9c9", linewidth=1.2, linestyle=":")
@@ -72,7 +74,7 @@ def figure_physics(d=3.0):
         t = np.linspace(0, need / SPEED, 60)
         ax.plot(SPEED * t, u * t + GRIP * t ** 2 / 2, line, color="black", linewidth=1.6)
         ax.plot(need, d, "o", color="black", markersize=5)
-        ax.text(need + 0.6, d + 0.2, f"{need:.1f} m", ha="right")
+        ax.text(need + 0.9, d + 0.2, f"{need:.1f} m", ha="right")
         ax.text(*spot, name, fontsize=7, ha="center", va="center")
     ax.axhline(d, color=GREY, linewidth=1, zorder=0)
     for gap in (9, 12):
@@ -91,12 +93,11 @@ def figure_physics(d=3.0):
 def figure_hopper():
     """Figure 3: the mean test return of TD3 and DDPG on Hopper, with a 95% bootstrap interval over five seeds."""
     fig, ax = plt.subplots(figsize=(3.5, 2.5))
-    steps, curves, random = hopper_curves()
+    steps, curves = hopper_curves()
     for method, c in curves.items():
         low, high = zip(*[bootstrap_ci(c[:, j]) for j in range(c.shape[1])])
         ax.fill_between(steps / 1000, low, high, color=COLOURS[method], alpha=0.2, linewidth=0)
         ax.plot(steps / 1000, c.mean(axis=0), color=COLOURS[method], linewidth=1.6, label=f"{method} (n = {len(c)})")
-    ax.axhline(random, color=GREY, linestyle="--", linewidth=1, label="random actions")
     ax.set_xlabel("Training steps (thousands)")
     ax.set_ylabel("Mean return")
     ax.set_xlim(0, 300)
@@ -106,7 +107,57 @@ def figure_hopper():
     _save(fig, "fig3_hopper")
 
 
+def draw_runs(ax, percent, view, shift, label):
+    """One line of Figure 4: the mean over the runs at each spacing, its 95% bootstrap interval, and a dot for each run."""
+    low, high = zip(*[bootstrap_ci(percent[:, j]) for j in range(len(SPACINGS))])
+    ax.fill_between(SPACINGS, low, high, color=COLOURS[view], alpha=0.2, linewidth=0)
+    ax.plot(SPACINGS, percent.mean(axis=0), LINES[view], color=COLOURS[view], linewidth=1.8, label=label)
+    for run in percent:
+        ax.plot(SPACINGS + shift, run, "o", color=COLOURS[view], markersize=2.2, alpha=0.4, markeredgewidth=0)
+
+
+def figure_completion():
+    """Figure 4, the main result: the courses finished by each agent at each gate spacing, and what the two extra pieces
+    of information add."""
+    percent = finished("main")
+    fig, (left, right) = plt.subplots(1, 2, figsize=(7.0, 2.8))
+    for shift, (view, name) in zip((-0.3, 0, 0.3), VIEWS.items()):
+        draw_runs(left, percent[view], view, shift, f"{view}: {name}")
+    draw_runs(right, percent["B"] - percent["A"], "B", -0.15, "B \u2212 A: knowing the side")
+    draw_runs(right, percent["C"] - percent["B"], "C", 0.15, "C \u2212 B: knowing the exact gate")
+    right.axhline(0, color=GREY, linewidth=1, zorder=0)
+    left.set_ylabel("Courses finished (%)")
+    right.set_ylabel("Gain (percentage points)")
+    for ax in (left, right):
+        ax.set_xlabel("Gate spacing (m)")
+        ax.set_xticks(SPACINGS[::2])
+        ax.legend(frameon=False)
+        _style(ax)
+    fig.tight_layout()
+    _save(fig, "fig4_completion")
+
+
+def figure_paths(spacing=12.0, shown=5):
+    """Figure 5: all 20 agents of each kind on the first unseen course at 12 m. A red cross marks a missed gate."""
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 3.6), sharex=True, sharey=True)
+    for ax, (view, name) in zip(axes, VIEWS.items()):
+        for seed in SEEDS["main"]:
+            path = read(f"main_{view}_seed{seed}_path")
+            ax.plot(path["x"], SPEED * path["time"], color=COLOURS[view], linewidth=0.8, alpha=0.6)
+            ax.plot(path["x"][-1], SPEED * path["time"][-1], "x", color="#B00020", markersize=4, zorder=4)
+        for i, gate in enumerate(unseen_courses("main")[0][:GATES]):
+            draw_gate(ax, gate, spacing * (i + 1), color="black", linewidth=1.5)
+        ax.set_title(f"{view}: {name}")
+        ax.set_xlabel("Sideways (m)")
+        ax.spines[["top", "right"]].set_visible(False)
+    axes[0].set_ylabel("Downhill (m)")
+    axes[0].set_ylim(spacing * (shown + 0.4), 0)
+    _save(fig, "fig5_paths")
+
+
 if __name__ == "__main__":
     figure_views()
     figure_physics()
     figure_hopper()
+    figure_completion()
+    figure_paths()
