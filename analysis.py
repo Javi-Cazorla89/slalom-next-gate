@@ -84,12 +84,13 @@ def hopper_curves():
 
 def hopper_results():
     """The mean return of the Hopper runs at the last test, and TD3 less DDPG: first with the runs paired by training seed,
-    then not paired."""
+    then not paired. For scale, also the mean return of random actions from the same ten starts."""
     td3, ddpg = (returns[:, -1] for returns in hopper_curves()[1].values())
     pairs = ("TD3", td3), ("DDPG", ddpg), ("TD3 - DDPG, paired", td3 - ddpg)
     rows = [(name, x.mean(), *bootstrap_ci(x)) for name, x in pairs] + [("TD3 - DDPG, not paired", *diff_ci(ddpg, td3))]
     for name, mean, low, high in rows:
         print(f"{name:25s} {mean:7.1f}  [{low:.1f}, {high:.1f}]")
+    print(f"{'random actions':25s} {read('hopper_random_seed3000')['return_'].mean():7.1f}")
 
 
 def check_pilot():
