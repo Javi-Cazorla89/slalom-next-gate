@@ -125,11 +125,11 @@ def figure_completion():
     further short of a perfect skier."""
     percent, perfect = finished("main"), np.genfromtxt("results/best.csv", delimiter=",", names=True)
     fig, (left, right) = plt.subplots(1, 2, figsize=(7.0, 2.8))
-    for shift, (view, name) in zip((-0.3, 0, 0.3), VIEWS.items()):
+    for shift, (view, name) in zip((-0.2, 0, 0.2), VIEWS.items()):
         draw_runs(left, percent[view], perfect[view], view, shift, f"{view}: {name}")
     draw_runs(right, percent["B"] - percent["A"], perfect["B"] - perfect["A"], "B", -0.15, "B \u2212 A: knowing the direction")
     draw_runs(right, percent["C"] - percent["B"], perfect["C"] - perfect["B"], "C", 0.15, "C \u2212 B: knowing the exact gate")
-    right.axhline(0, color=GREY, linewidth=1, zorder=0)
+    right.axhline(0, color=GREY, linewidth=1, zorder=1)
     left.set_ylabel("Courses finished (%)")
     right.set_ylabel("Gain (percentage points)")
     for ax in (left, right):
@@ -142,21 +142,25 @@ def figure_completion():
     _save(fig, "fig4_completion")
 
 
-def figure_paths(spacing=12.0, shown=5):
+def figure_paths(spacing=12.0):
     """Figure 5: all 20 agents of each kind on the first unseen course at 12 m. A red cross marks a missed gate."""
-    fig, axes = plt.subplots(1, 3, figsize=(7.0, 3.6), sharex=True, sharey=True)
+    gates = unseen_courses("main")[0][:GATES]
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 4.2), sharex=True, sharey=True)
     for ax, (view, name) in zip(axes, VIEWS.items()):
+        for i, gate in enumerate(gates):
+            draw_gate(ax, gate, spacing * (i + 1), color="black", linewidth=1.5)
         for seed in SEEDS["main"]:
             path = read(f"main_{view}_seed{seed}_path")
-            ax.plot(path["x"], SPEED * path["time"], color=COLOURS[view], linewidth=0.8, alpha=0.6)
-            ax.plot(path["x"][-1], SPEED * path["time"][-1], "x", color="#B00020", markersize=4, zorder=4)
-        for i, gate in enumerate(unseen_courses("main")[0][:GATES]):
-            draw_gate(ax, gate, spacing * (i + 1), color="black", linewidth=1.5)
+            x, y = path["x"], SPEED * path["time"]
+            ax.plot(x, y, color=COLOURS[view], linewidth=0.8, alpha=0.6)
+            centre, half = gates[round(y[-1] / spacing) - 1]            # the last gate that it came to
+            if abs(x[-1] - centre) > half:
+                ax.plot(x[-1], y[-1], "x", color="#B00020", markersize=5, zorder=4)
         ax.set_title(f"{view}: {name}")
         ax.set_xlabel("Sideways (m)")
         ax.spines[["top", "right"]].set_visible(False)
     axes[0].set_ylabel("Downhill (m)")
-    axes[0].set_ylim(spacing * (shown + 0.4), 0)
+    axes[0].set_ylim(spacing * (GATES + 0.4), 0)
     _save(fig, "fig5_paths")
 
 
