@@ -1,0 +1,62 @@
+number,mean,low,high
+primary: B - A at 12 m,77.6,74.8,79.84
+primary: B - A at 12 m less B - A at 24 m,77.66,74.87,79.92
+A finished at 9 m,0.11,0.06,0.16
+B finished at 9 m,45.86,42.7,48.77
+C finished at 9 m,49.79,42.69,56.69
+B - A at 9 m,45.75,42.61,48.64
+C - B at 9 m,3.92,-3.18,10.52
+A finished at 10.5 m,2.41,2.11,2.69
+B finished at 10.5 m,89.14,84.39,92.78
+C finished at 10.5 m,87.38,81.75,92.33
+B - A at 10.5 m,86.72,81.83,90.46
+C - B at 10.5 m,-1.76,-8.45,4.55
+A finished at 12 m,20.46,19.49,21.51
+B finished at 12 m,98.06,95.58,99.94
+C finished at 12 m,97.91,95.34,99.71
+B - A at 12 m,77.6,74.8,79.84
+C - B at 12 m,-0.15,-3.53,3.17
+A finished at 13.5 m,69.06,67.46,70.69
+B finished at 13.5 m,99.67,99.31,99.96
+C finished at 13.5 m,99.46,98.53,100.0
+B - A at 13.5 m,30.61,29.1,32.11
+C - B at 13.5 m,-0.21,-1.23,0.55
+A finished at 15 m,98.41,97.83,98.92
+B finished at 15 m,99.96,99.9,100.0
+C finished at 15 m,99.74,99.42,100.0
+B - A at 15 m,1.55,1.04,2.12
+C - B at 15 m,-0.23,-0.54,0.03
+A finished at 16.5 m,100.0,100.0,100.0
+B finished at 16.5 m,99.95,99.86,100.0
+C finished at 16.5 m,99.1,97.89,99.99
+B - A at 16.5 m,-0.05,-0.14,0.0
+C - B at 16.5 m,-0.85,-1.99,-0.01
+A finished at 18 m,100.0,100.0,100.0
+B finished at 18 m,99.94,99.83,100.0
+C finished at 18 m,98.54,96.17,99.99
+B - A at 18 m,-0.06,-0.17,0.0
+C - B at 18 m,-1.4,-3.73,0.0
+A finished at 19.5 m,100.0,100.0,100.0
+B finished at 19.5 m,99.97,99.92,100.0
+C finished at 19.5 m,99.44,98.49,100.0
+B - A at 19.5 m,-0.03,-0.07,0.0
+C - B at 19.5 m,-0.54,-1.49,0.03
+A finished at 21 m,100.0,100.0,100.0
+B finished at 21 m,99.85,99.59,100.0
+C finished at 21 m,98.24,95.0,99.96
+B - A at 21 m,-0.15,-0.41,0.0
+C - B at 21 m,-1.61,-4.91,0.23
+A finished at 22.5 m,100.0,100.0,100.0
+B finished at 22.5 m,99.92,99.81,100.0
+C finished at 22.5 m,99.29,98.64,99.85
+B - A at 22.5 m,-0.07,-0.19,0.0
+C - B at 22.5 m,-0.64,-1.29,-0.07
+A finished at 24 m,100.0,100.0,100.0
+B finished at 24 m,99.94,99.83,100.0
+C finished at 24 m,96.95,93.25,99.54
+B - A at 24 m,-0.06,-0.17,0.0
+C - B at 24 m,-2.99,-6.59,-0.45
+A gate 3 within reach at 12 m,75.74,74.5,76.96
+B gate 3 within reach at 12 m,99.9,99.76,100.0
+C gate 3 within reach at 12 m,99.28,97.9,99.99
+B - A gate 3 within reach at 12 m,24.16,22.93,25.43
