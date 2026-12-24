@@ -231,3 +231,6 @@ Added on 23 December 2026, after the nine pilot runs and before any main run. Cl
 **Added on 24 December 2026**
 
 - I decided to run the Hopper comparison again for this project instead of reusing my runs of 13 December. The settings and the training seeds are the same, and so are the results.
+- I decided to run the Hopper comparison at the full scale of the paper, with 1,000,000 steps and ten training seeds instead of 300,000 steps and five seeds. Claude Code suggested this after the review of the paper. We set the rest of this list before starting these runs.
+- The measure is the mean return over the last ten tests, as in Table 2 of Fujimoto et al. (2018). There, TD3 reaches 3,305 and their own DDPG (the row called AHE) 1,062. I compare my TD3 and DDPG with a 95% bootstrap interval, without pairing the runs, as two runs with the same seed only start the same way.
+- In my shorter runs, DDPG scored about twice as much as in the paper. The code that the authors released makes all its updates at the end of each episode, while the library makes one after every step. Ten more runs of DDPG with their way of updating (DDPG_episode) test if this explains the difference.
