@@ -173,6 +173,7 @@ def text_numbers():
     td3, ddpg = hopper_curves()[1].values()
     print("Hopper, tests at which TD3 is behind on average:", sum((td3 - ddpg).mean(axis=0) < 0), "of", td3.shape[1])
     print("Hopper, pairs in which TD3 ends ahead:", sum(td3[:, -1] > ddpg[:, -1]), "of", len(td3))
+    print("Hopper, mean of the last ten tests, TD3 and DDPG:", td3[:, -10:].mean().round(), ddpg[:, -10:].mean().round())
 
     runs = {view: [read(f"main_{view}_seed{seed}_test") for seed in SEEDS["main"]] for view in VIEWS}
     at_12 = {view: np.array([run[run["spacing"] == 12] for run in runs[view]]) for view in VIEWS}       # [seed, course]
