@@ -11,7 +11,7 @@ from slalom import GATES, GRIP, SPACINGS, SPEED, VIEWS, shortest_gap
 from train import unseen_courses
 
 COLOURS = {"A": "#7B4FA3", "B": "#009E73", "C": "#C27C00", "TD3": "#D55E00", "DDPG": "#0072B2"}
-LINES = {"A": "-", "B": "--", "C": ":"}          # lines that lie on top of each other can still be seen
+LINES = {"A": "-", "B": "--", "C": ":", "TD3": "-", "DDPG": "--"}       # so that nobody has to go by the colour alone
 GREY = "#8a8a8a"
 plt.rcParams.update({"font.size": 8, "axes.titlesize": 8, "legend.fontsize": 7, "pdf.fonttype": 42})
 
@@ -97,7 +97,8 @@ def figure_hopper():
     for method, c in curves.items():
         low, high = zip(*[bootstrap_ci(c[:, j]) for j in range(c.shape[1])])
         ax.fill_between(steps / 1000, low, high, color=COLOURS[method], alpha=0.2, linewidth=0)
-        ax.plot(steps / 1000, c.mean(axis=0), color=COLOURS[method], linewidth=1.6, label=f"{method} (n = {len(c)})")
+        ax.plot(steps / 1000, c.mean(axis=0), LINES[method], color=COLOURS[method], linewidth=1.6,
+                label=f"{method} (n = {len(c)})")
     ax.set_xlabel("Training steps (thousands)")
     ax.set_ylabel("Mean return")
     ax.set_xlim(0, 300)
