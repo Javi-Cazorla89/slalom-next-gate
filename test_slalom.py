@@ -40,7 +40,7 @@ def test_what_each_agent_sees_of_the_next_gate():
     for view in VIEWS:
         left, right = (Slalom(view).reset(options=(gates, 12.0))[0] for gates in (LEFT, RIGHT))
         changed[view] = list(np.flatnonzero(left != right))
-    assert changed == {"A": [], "B": [4], "C": [4, 5, 7]}                # nothing, the side, the side and the exact gate
+    assert changed == {"A": [], "B": [4], "C": [4, 5, 7]}                # nothing, direction, direction and exact position
 
 
 def test_agents_share_everything_else():

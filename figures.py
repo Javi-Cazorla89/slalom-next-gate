@@ -128,7 +128,7 @@ def figure_completion():
     for shift, (view, name) in zip((-0.2, 0, 0.2), VIEWS.items()):
         draw_runs(left, percent[view], perfect[view], view, shift, f"{view}: {name}")
     draw_runs(right, percent["B"] - percent["A"], perfect["B"] - perfect["A"], "B", -0.15, "B \u2212 A: knowing the direction")
-    draw_runs(right, percent["C"] - percent["B"], perfect["C"] - perfect["B"], "C", 0.15, "C \u2212 B: knowing the exact gate")
+    draw_runs(right, percent["C"] - percent["B"], perfect["C"] - perfect["B"], "C", 0.15, "C \u2212 B: knowing the exact position")
     right.axhline(0, color=GREY, linewidth=1, zorder=1)
     left.set_ylabel("Courses finished (%)")
     right.set_ylabel("Gain (percentage points)")
