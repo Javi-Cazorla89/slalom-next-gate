@@ -211,8 +211,8 @@ def text_numbers():
     (centre, half), after = courses[course, gate].T, courses[course, gate + 1, 0]
     off = at_24["x_gate2"][seed, course] - centre                       # how far the skier was from the middle of it
     near = np.sign(off) == np.sign(after - centre)                      # missed on the side of the next gate
-    print(f"C at 24 m, descents that miss gate 1 or 2: {len(off)}, of these on the side of the next gate: {near.sum()},",
-          f"on average {100 * np.mean(abs(off) - half):.1f} cm outside the pole")
+    print(f"C at 24 m, descents that miss a gate: {np.sum(at_24['gates'] < GATES)}, at gate 1 or 2: {len(off)}, of these",
+          f"on the side of the next gate: {near.sum()}, on average {100 * np.mean(abs(off) - half):.1f} cm outside the pole")
     print("A and B at 24 m, the lowest run:", *(percent[view][:, -1].min() for view in "AB"))
     b, c = learning("main", "B"), learning("main", "C")                 # the 20 curve courses: [seed, test, spacing]
     print("C at 24 m on the curve courses, the same runs one test before the last:", *c[weak, -2, -1])
