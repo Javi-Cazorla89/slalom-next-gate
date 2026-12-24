@@ -197,6 +197,10 @@ def text_numbers():
         print(f"Figure 5, {len(there)} runs of {view} reach gate 8, on average at x = {there['x'].mean():.1f} m",
               f"with a sideways speed of {there['u'].mean():.1f} m/s")
     print("Courses at 12 m that no run of A finishes:", sum(done["A"].max(axis=0) == 0))
+    for view, run in at_12.items():
+        cleared = np.array([np.sum(run["gates"] >= gate) for gate in range(1, GATES + 1)])
+        print(f"{view} at 12 m, percentage of its attempts at gates 2 to 10 that clear the gate:",
+              *(100 * cleared[1:] / cleared[:-1]).round(1), "or on average", (100 * (cleared[-1] / cleared[0]) ** (1 / 9)).round(1))
     turns = np.sign(np.diff(courses[:, :3, 0]))                         # which way gate 2 lies from gate 1, and 3 from 2
     same = turns[:, 0] == turns[:, 1]
     for view, run in at_12.items():
