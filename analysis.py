@@ -191,6 +191,8 @@ def text_numbers():
     same = [np.array_equal(read(f"hopper_{run}")["return_"], read(f"hopper_full_{run}")["return_"][:600])
             for run in (f"{method}_seed{seed}" for method in ("TD3", "DDPG") for seed in range(5))]
     print("Hopper, runs whose first 60 tests are identical to those of the shorter runs:", sum(same), "of", len(same))
+    shorter = [read(f"hopper_DDPG_seed{seed}")["return_"][-100:].mean() for seed in range(5)]               # ten tests
+    print("Hopper, DDPG in the shorter runs, mean of the last ten tests:", show(shorter))
 
     runs = {view: [read(f"main_{view}_seed{seed}_test") for seed in SEEDS["main"]] for view in VIEWS}
     at_12 = {view: np.array([run[run["spacing"] == 12] for run in runs[view]]) for view in VIEWS}       # [seed, course]
