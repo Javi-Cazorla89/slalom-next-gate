@@ -3,15 +3,18 @@
     python analysis.py hopper       prints the results of the Hopper runs
     python analysis.py pilot        checks the pilot against the rule in PLAN.md
     python analysis.py main         prints the results of the main experiment and saves them in results/main.csv
+    python analysis.py table        prints the rows of the results table of the paper, in LaTeX
+    python analysis.py text         prints the other numbers that the text of the paper quotes
 
 bootstrap_ci and diff_ci are the functions of Lab 8."""
 import csv
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 
 import numpy as np
-from scipy import stats
+from scipy import optimize, stats
 
-from slalom import GATES, GRIP, SPACINGS, SPEED, VIEWS
+from slalom import DT, GATES, GRIP, SPACINGS, SPEED, STRIDE, VIEWS
 from train import unseen_courses
 
 SEEDS = {"pilot": range(100, 103), "main": range(20)}
@@ -125,5 +128,83 @@ def main_results():
         print(view, "runs that failed (under half the courses at 24 m):", sum(percent[view][:, long] < 50))
 
 
+def results_table():
+    """The rows of the results table: the three agents and the two differences with their intervals, then a perfect skier
+    with each view. A half is rounded up, as by hand."""
+    numbers = {row["number"]: row for row in csv.DictReader(open("results/main.csv"))}
+    for best in csv.DictReader(open("results/best.csv")):
+        s, cells = f"{float(best['spacing']):g}", []
+        for name in ("A finished", "B finished", "C finished", "B - A", "C - B"):
+            row = numbers[f"{name} at {s} m"]
+            mean, low, high = (Decimal(row[k]).quantize(Decimal("0.1"), ROUND_HALF_UP) for k in ("mean", "low", "high"))
+            cells.append(f"{mean} [{low}, {high}]")
+        cells += [f"{float(best[view]):.0f}" for view in VIEWS]
+        print(" & ".join([s, *cells]).replace("-", "$-$"), r"\\")
+
+
+def learning(stage, view):
+    """The percentage of the 20 learning-curve courses finished, as an array [training seed, test, spacing]."""
+    runs = [read(f"{stage}_{view}_seed{seed}_curve") for seed in SEEDS[stage]]
+    return np.array([100 * run["finished"].reshape(-1, len(SPACINGS)) for run in runs])
+
+
+def possible(gates, spacing):
+    """Whether any steering at all clears the ten gates. linprog looks for a steer between -1 and 1 for every decision
+    that puts the skier between the two poles at each gate."""
+    passing = round(spacing / STRIDE) * np.arange(1, GATES + 1)         # the number of decisions before each gate
+    later = passing[:, None] - np.arange(passing[-1]) - 0.5             # from the middle of each decision to each gate
+    moves = GRIP * DT ** 2 * np.clip(later, 0, None)                    # how far one full steer moves the skier by then
+    centre, half = np.array(gates[:GATES]).T
+    poles = np.concatenate([half + centre, half - centre])
+    return optimize.linprog(np.zeros(passing[-1]), np.vstack([moves, -moves]), poles, bounds=(-1, 1)).success
+
+
+def text_numbers():
+    """The other numbers that the text of the paper quotes, in its order. Those of the main runs were worked out after
+    seeing the main results, so they describe what happened and are not a test."""
+    pilot = finished("pilot")
+    print("Pilot, B - A at 12 m and at 24 m:", *(pilot["B"] - pilot["A"]).mean(axis=0)[[2, -1]].round(1))
+    for view in VIEWS:
+        for seed, curve in zip(SEEDS["pilot"], learning("pilot", view)):
+            print(f"Pilot, {view} seed {seed}, mean of all spacings at each test:", *curve.mean(axis=1).round().astype(int))
+    courses = np.array(unseen_courses("main"))                          # [course, gate, (centre, half-width)]
+    print("Courses that nobody can finish at 9 m:", sum(not possible(gates, 9.0) for gates in courses))
+
+    td3, ddpg = hopper_curves()[1].values()
+    print("Hopper, tests at which TD3 is behind on average:", sum((td3 - ddpg).mean(axis=0) < 0), "of", td3.shape[1])
+    print("Hopper, pairs in which TD3 ends ahead:", sum(td3[:, -1] > ddpg[:, -1]), "of", len(td3))
+
+    runs = {view: [read(f"main_{view}_seed{seed}_test") for seed in SEEDS["main"]] for view in VIEWS}
+    at_12 = {view: np.array([run[run["spacing"] == 12] for run in runs[view]]) for view in VIEWS}       # [seed, course]
+    done = {view: 100.0 * (at_12[view]["gates"] == GATES) for view in VIEWS}
+    gain, rng = done["B"] - done["A"], np.random.default_rng(0)
+    print("B - A at 12 m, lowest and highest of the 20 pairs:", gain.mean(axis=1).min(), gain.mean(axis=1).max())
+    boots = [gain[rng.integers(20, size=20)][:, rng.integers(400, size=400)].mean() for _ in range(10000)]
+    print("B - A at 12 m, interval if the 400 courses are resampled too:", *np.percentile(boots, [2.5, 97.5]).round(1))
+
+    for s in (16.5, 22.5, 24):
+        c = finished("main")["C"][:, list(SPACINGS).index(s)]
+        print(f"C at {s:g} m, the runs under 100%:", *c[c < 100])
+    print("C at 24 m on the curve courses, the same runs one test before the last:", *learning("main", "C")[c < 100, -2, -1])
+    print("B at 9 m on the curve courses, mean at each test:", *learning("main", "B")[:, :, 0].mean(axis=0).round().astype(int))
+
+    print("Figure 5, the gate that each run of A misses:", *np.sort(at_12["A"]["gates"][:, 0] + 1).astype(int))
+    for view in VIEWS:
+        paths = [read(f"main_{view}_seed{seed}_path") for seed in SEEDS["main"]]
+        there = np.array([path[64] for path in paths if len(path) > 64])        # gate 8 comes after 64 decisions
+        print(f"Figure 5, {len(there)} runs of {view} reach gate 8, on average at x = {there['x'].mean():.1f} m",
+              f"with a sideways speed of {there['u'].mean():.1f} m/s")
+    print("Courses at 12 m that no run of A finishes:", sum(done["A"].max(axis=0) == 0))
+    turns = np.sign(np.diff(courses[:, :3, 0]))                         # which way gate 2 lies from gate 1, and 3 from 2
+    same = turns[:, 0] == turns[:, 1]
+    for view, run in at_12.items():
+        towards = turns[:, 1] * run["u_gate2"]                          # sideways speed towards gate 3 on passing gate 2
+        for name, kind in ("all courses", same | ~same), ("same direction again", same), ("opposite direction", ~same):
+            there = (run["gates"] > 1) & kind
+            print(f"{view} at 12 m, {name}: {towards[there].mean():.1f} m/s towards gate 3 on passing gate 2,",
+                  f"{100 * np.mean(run['gates'][there] > 2):.1f}% clear gate 3")
+
+
 if __name__ == "__main__":
-    {"hopper": hopper_results, "pilot": check_pilot, "main": main_results}[sys.argv[1]]()
+    {"hopper": hopper_results, "pilot": check_pilot, "main": main_results, "table": results_table,
+     "text": text_numbers}[sys.argv[1]]()
