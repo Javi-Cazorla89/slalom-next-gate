@@ -3,8 +3,8 @@
     python hopper.py TD3 0              trains TD3 with training seed 0 and tests it every 5,000 steps
     python hopper.py random 3000        ten episodes with random actions, for scale
 
-This is a shorter version of the code of my earlier coursework project. No result is ever overwritten: to repeat a run,
-move its files away first, or the script stops at the end."""
+This is a shorter version of the code of the first project that I started for this coursework. No result is ever
+overwritten: to repeat a run, move its files away first, or the script stops at the end."""
 import json
 import sys
 import time
