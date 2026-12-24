@@ -19,6 +19,7 @@ from slalom import DT, GATES, GRIP, SIDESTEP, SPACINGS, SPEED, STRIDE, VIEWS
 from train import unseen_courses
 
 SEEDS = {"pilot": range(100, 103), "main": range(20)}
+PUBLISHED = {"TD3": 3304.75, "DDPG": 1061.77}   # Table 2 of Fujimoto et al. (2018), where this DDPG is called AHE
 
 
 def bootstrap_ci(x, statistic=np.mean, level=0.95, seed=0):
@@ -78,24 +79,28 @@ def within_reach(stage, spacing):
 
 
 def hopper_curves():
-    """The Hopper runs: the training steps at each test, and the mean return of each run at each test as an array
-    [training seed, test] for TD3 and for DDPG."""
+    """The Hopper runs: the mean return of each run at each of its 200 tests, as an array [training seed, test] for each
+    method."""
     curves = {}
-    for method in ("TD3", "DDPG"):
-        runs = [read(f"hopper_{method}_seed{seed}") for seed in range(5)]
+    for method in ("TD3", "DDPG", "DDPG_episode"):
+        runs = [read(f"hopper_full_{method}_seed{seed}") for seed in range(10)]
         curves[method] = np.array([run["return_"].reshape(-1, 10).mean(axis=1) for run in runs])     # ten test episodes
-    return np.unique(runs[0]["step"]), curves                   # numpy renames the column "return" to "return_"
+    return curves                                               # numpy renames the column "return" to "return_"
 
 
 def hopper_results():
-    """The mean return of the Hopper runs at the last test, and TD3 less DDPG: first with the runs paired by training seed,
-    then not paired. For scale, also the mean return of random actions from the same ten starts."""
-    td3, ddpg = (returns[:, -1] for returns in hopper_curves()[1].values())
-    pairs = ("TD3", td3), ("DDPG", ddpg), ("TD3 - DDPG, paired", td3 - ddpg)
-    rows = [(name, x.mean(), *bootstrap_ci(x)) for name, x in pairs] + [("TD3 - DDPG, not paired", *diff_ci(ddpg, td3))]
-    for name, mean, low, high in rows:
-        print(f"{name:25s} {mean:7.1f}  [{low:.1f}, {high:.1f}]")
-    print(f"{'random actions':25s} {read('hopper_random_seed3000')['return_'].mean():7.1f}")
+    """The mean return of the Hopper runs over the last ten tests, next to the published values, and two differences
+    between methods, without pairing the runs. For scale, also the mean return of random actions."""
+    last = {method: curves[:, -10:].mean(axis=1) for method, curves in hopper_curves().items()}
+    for method, x in last.items():
+        print(f"{method:20s} {x.mean():7.1f}  [{', '.join(f'{end:.1f}' for end in bootstrap_ci(x))}]  runs:",
+              *np.sort(x).round().astype(int))
+    for name, x in PUBLISHED.items():
+        print(f"{name + ' in the paper':20s} {x:7.1f}")
+    for more, less in ("TD3", "DDPG"), ("DDPG_episode", "DDPG"):
+        difference, low, high = diff_ci(last[less], last[more])
+        print(f"{more} - {less}: {difference:.1f}  [{low:.1f}, {high:.1f}]")
+    print(f"{'random actions':20s} {read('hopper_random_seed3000')['return_'].mean():7.1f}")
 
 
 def check_pilot():
@@ -180,11 +185,12 @@ def text_numbers():
     normal, fine = (np.genfromtxt(f"results/{name}.csv", delimiter=",", skip_header=1) for name in ("best", "best_fine"))
     print("Perfect skier, largest change with steps half as large:", np.abs(fine - normal).max().round(1), "points")
 
-    td3, ddpg = hopper_curves()[1].values()
-    print("Hopper, tests at which TD3 is behind on average:", sum((td3 - ddpg).mean(axis=0) < 0), "of", td3.shape[1])
-    print("Hopper, pairs in which TD3 ends ahead:", sum(td3[:, -1] > ddpg[:, -1]), "of", len(td3))
-    for method, curves in ("TD3", td3), ("DDPG", ddpg):
-        print(f"Hopper, {method}, mean of the last ten tests:", show(curves[:, -10:].mean(axis=1)))
+    curves = {method: runs.mean(axis=0) for method, runs in hopper_curves().items()}
+    behind = curves["TD3"] < curves["DDPG"]
+    print("Hopper, tests at which TD3 is behind on average:", sum(behind), "of", len(behind))
+    same = [np.array_equal(read(f"hopper_{run}")["return_"], read(f"hopper_full_{run}")["return_"][:600])
+            for run in (f"{method}_seed{seed}" for method in ("TD3", "DDPG") for seed in range(5))]
+    print("Hopper, runs whose first 60 tests are identical to those of the shorter runs:", sum(same), "of", len(same))
 
     runs = {view: [read(f"main_{view}_seed{seed}_test") for seed in SEEDS["main"]] for view in VIEWS}
     at_12 = {view: np.array([run[run["spacing"] == 12] for run in runs[view]]) for view in VIEWS}       # [seed, course]
