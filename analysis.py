@@ -186,10 +186,12 @@ def text_numbers():
     print("A perfect skier at 12 m that passes at least 20 cm inside every pole, with the view of A and of B:",
           *(best(view, 12.0, 0.2).round(1) for view in "AB"))
 
+    percent = finished("main")["C"]                                     # a row for each run, a column for each spacing
     for s in (16.5, 22.5, 24):
-        c = finished("main")["C"][:, list(SPACINGS).index(s)]
+        c = percent[:, list(SPACINGS).index(s)]
         print(f"C at {s:g} m, the runs under 100%:", *c[c < 100])
-    print("C at 24 m on the curve courses, the same runs one test before the last:", *learning("main", "C")[c < 100, -2, -1])
+    weak = percent[:, -1] < 100                                         # the runs of C under 100% at 24 m
+    print("C at 24 m on the curve courses, the same runs one test before the last:", *learning("main", "C")[weak, -2, -1])
     for view in "BC":
         print(f"{view} at 9 m on the curve courses, mean at each test:", *learning("main", view)[:, :, 0].mean(axis=0).round(1))
 
