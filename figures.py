@@ -6,12 +6,13 @@ _style, _save and bootstrap_ci are the functions of Lab 8."""
 import matplotlib.pyplot as plt
 import numpy as np
 
-from analysis import SEEDS, bootstrap_ci, finished, hopper_curves, read
+from analysis import PUBLISHED, SEEDS, bootstrap_ci, finished, hopper_curves, read
 from slalom import GATES, GRIP, SPACINGS, SPEED, VIEWS, shortest_gap
 from train import unseen_courses
 
-COLOURS = {"A": "#7B4FA3", "B": "#009E73", "C": "#C27C00", "TD3": "#D55E00", "DDPG": "#0072B2"}
-LINES = {"A": "-", "B": "--", "C": ":", "TD3": "-", "DDPG": "--"}       # so that nobody has to go by the colour alone
+COLOURS = {"A": "#7B4FA3", "B": "#009E73", "C": "#C27C00", "TD3": "#D55E00", "DDPG": "#0072B2",
+           "DDPG_episode": "#8a8a8a"}
+LINES = {"A": "-", "B": "--", "C": ":", "TD3": "-", "DDPG": "--", "DDPG_episode": ":"}   # not by the colour alone
 GREY = "#8a8a8a"
 plt.rcParams.update({"font.size": 8, "axes.titlesize": 8, "legend.fontsize": 7, "pdf.fonttype": 42})
 
@@ -91,20 +92,26 @@ def figure_physics(d=3.0):
 
 
 def figure_hopper():
-    """Figure 3: the mean test return of TD3 and DDPG on Hopper, with a 95% bootstrap interval over five seeds."""
+    """Figure 3: the mean test return of TD3 and DDPG on Hopper, averaged over ten tests at a time, with a 95% bootstrap
+    interval over ten seeds. The last point is the measure of Table 2 of Fujimoto et al. (2018), shown as a circle."""
     fig, ax = plt.subplots(figsize=(3.5, 2.5))
-    steps, curves = hopper_curves()
-    for method, c in curves.items():
+    for method, c in hopper_curves().items():
+        c = c.reshape(len(c), -1, 10).mean(axis=2)
+        steps = 50 * np.arange(1, c.shape[1] + 1)
         low, high = zip(*[bootstrap_ci(c[:, j]) for j in range(c.shape[1])])
-        ax.fill_between(steps / 1000, low, high, color=COLOURS[method], alpha=0.2, linewidth=0)
-        ax.plot(steps / 1000, c.mean(axis=0), LINES[method], color=COLOURS[method], linewidth=1.6,
-                label=f"{method} (n = {len(c)})")
+        ax.fill_between(steps, low, high, color=COLOURS[method], alpha=0.2, linewidth=0)
+        ax.plot(steps, c.mean(axis=0), LINES[method], color=COLOURS[method], linewidth=1.6,
+                label=method.replace("_episode", ", updates by episode"))
+        if method in PUBLISHED:
+            ax.plot(1000, PUBLISHED[method], "o", markerfacecolor="none", markeredgecolor=COLOURS[method], markersize=5,
+                    clip_on=False)
+    ax.plot([], [], "o", markerfacecolor="none", markeredgecolor="black", markersize=5, label="published")
     ax.set_xlabel("Training steps (thousands)")
     ax.set_ylabel("Mean return")
-    ax.set_xlim(0, 300)
+    ax.set_xlim(0, 1000)
     ax.set_ylim(0, None)
     _style(ax)
-    ax.legend(frameon=False, loc="upper left")
+    ax.legend(frameon=False, loc="lower right", bbox_to_anchor=(1, -0.03), labelspacing=0.3)
     _save(fig, "fig3_hopper")
 
 
