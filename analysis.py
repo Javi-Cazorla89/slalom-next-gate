@@ -160,6 +160,12 @@ def possible(gates, spacing):
     return optimize.linprog(np.zeros(passing[-1]), np.vstack([moves, -moves]), poles, bounds=(-1, 1)).success
 
 
+def show(x):
+    """The mean of one number for each run, with its interval."""
+    low, high = bootstrap_ci(x)
+    return f"{np.mean(x):.1f} [{low:.1f}, {high:.1f}]"
+
+
 def text_numbers():
     """The other numbers that the text of the paper quotes, in its order. Those of the main runs were worked out after
     seeing the main results, so they describe what happened and are not a test."""
@@ -174,7 +180,8 @@ def text_numbers():
     td3, ddpg = hopper_curves()[1].values()
     print("Hopper, tests at which TD3 is behind on average:", sum((td3 - ddpg).mean(axis=0) < 0), "of", td3.shape[1])
     print("Hopper, pairs in which TD3 ends ahead:", sum(td3[:, -1] > ddpg[:, -1]), "of", len(td3))
-    print("Hopper, mean of the last ten tests, TD3 and DDPG:", td3[:, -10:].mean().round(), ddpg[:, -10:].mean().round())
+    for method, curves in ("TD3", td3), ("DDPG", ddpg):
+        print(f"Hopper, {method}, mean of the last ten tests:", show(curves[:, -10:].mean(axis=1)))
 
     runs = {view: [read(f"main_{view}_seed{seed}_test") for seed in SEEDS["main"]] for view in VIEWS}
     at_12 = {view: np.array([run[run["spacing"] == 12] for run in runs[view]]) for view in VIEWS}       # [seed, course]
@@ -210,10 +217,11 @@ def text_numbers():
     same = turns[:, 0] == turns[:, 1]
     for view, run in at_12.items():
         towards = turns[:, 1] * run["u_gate2"]                          # sideways speed towards gate 3 on passing gate 2
-        for name, kind in ("all courses", same | ~same), ("same direction again", same), ("opposite direction", ~same):
-            there, misses = (run["gates"] > 1) & kind, (run["gates"] == 2) & kind
-            print(f"{view} at 12 m, {name}: {towards[there].mean():.1f} m/s towards gate 3 on passing gate 2,",
-                  f"{100 * np.mean(run['gates'][there] > 2):.1f}% clear gate 3,",
+        for name, kind in ("same direction again", same), ("opposite direction", ~same):
+            there, misses = (run["gates"] > 1) & kind, (run["gates"] == 2) & kind       # past gate 2, and out at gate 3
+            speed = [towards[seed][there[seed]].mean() for seed in SEEDS["main"]]
+            clear = [100 * np.mean(run["gates"][seed][there[seed]] > 2) for seed in SEEDS["main"]]
+            print(f"{view} at 12 m, {name}: {show(speed)} m/s towards gate 3 on passing gate 2, {show(clear)}% clear gate 3,",
                   f"and the {misses.sum()} descents that miss it had {towards[misses].mean():.1f} m/s")
     far = np.abs(courses[:, 2, 0] - courses[:, 1, 0]) > np.mean(SIDESTEP)       # gate 3 is in the farther half of its range
     for view in "BC":
