@@ -1,21 +1,25 @@
 """How a perfect skier would do with the view of each agent, at each gate spacing. Nothing here is trained.
 
     python best.py          saves the percentages of courses finished in results/best.csv
+    python best.py fine     does the same with steps half as large, in results/best_fine.csv, to see how exact they are
 
 This is value iteration. It works backwards from gate ten: for every position and speed it tries nine steers and keeps the
 one with the best chance of finishing. Where the view does not say which gate comes next, the chance is the average over
 the gates that could come. The skier moves exactly as in slalom.py. It also knows which gate it is at, which no agent is
 told, and remembers the gate spacing, which agents A and B can only see at the start of each gap. The percentages are
-right to within about 3 points: finer steps would bring them closer, but take much longer."""
+right to within about 3 points: finer steps bring them closer, but take much longer."""
 import csv
+import sys
 
 import numpy as np
 
 from slalom import DT, GATES, GRIP, SIDESTEP, SPACINGS, STRIDE, VIEWS, WIDTH
 
-DU = GRIP * DT / 4                      # one step of speed: what a quarter of full steer adds in one decision
+FULL = 8 if sys.argv[1:] == ["fine"] else 4             # how many steps of speed a full steer adds in one decision
+DU = GRIP * DT / FULL                   # one step of speed
 DX = DU * DT / 2                        # one step of position: in steps, a decision moves the skier by old plus new speed
-U, X = np.arange(-40, 41), np.arange(-700, 701)         # speeds up to 12 m/s and positions up to 10 m, counted in steps
+U = np.arange(-10 * FULL, 10 * FULL + 1)                # speeds up to 12 m/s, counted in steps
+X = np.arange(-175 * FULL, 175 * FULL + 1)              # positions up to 10 m, counted in steps
 SIDES = np.linspace(*SIDESTEP, 35)[1::2]                # sideways distances: the middles of 17 equal parts of their range
 HALVES = np.linspace(*WIDTH, 7)[1::2] / 2               # half-widths of a gate: the middles of 3 equal parts
 
@@ -25,8 +29,8 @@ def place(values, table):
     return np.clip(values, table[0], table[-1]) - table[0]
 
 
-# the row and the column of the skier after one decision, for each of the nine steers from full left to full right
-AFTER = [(place(X[:, None] + U + (U + k), X), place(U + k, U)) for k in range(-4, 5)]
+# the row and the column of the skier after one decision, for each steer from full left to full right
+AFTER = [(place(X[:, None] + U + (U + k), X), place(U + k, U)) for k in range(-FULL, FULL + 1)]
 
 
 def leg(chance, half, spacing):
@@ -35,7 +39,7 @@ def leg(chance, half, spacing):
     for each thing that the view can tell about the gate after it."""
     chance = np.where(np.abs(X * DX)[:, None, None] <= half, chance, 0)         # a missed gate ends the descent
     for _ in range(round(spacing / STRIDE)):
-        chance = np.max([chance[after] for after in AFTER], axis=0)             # the best of the nine steers
+        chance = np.max([chance[after] for after in AFTER], axis=0)             # the best of these steers
     return chance
 
 
@@ -59,7 +63,7 @@ def best(view, spacing, margin=0):
 
 
 if __name__ == "__main__":
-    with open("results/best.csv", "w", newline="") as f:
+    with open("results/best_fine.csv" if FULL == 8 else "results/best.csv", "w", newline="") as f:
         out = csv.writer(f)
         out.writerow(["spacing", *VIEWS])
         for spacing in SPACINGS:
