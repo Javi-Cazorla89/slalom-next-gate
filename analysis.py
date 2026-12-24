@@ -50,7 +50,8 @@ def finished(stage):
     percent = {}
     for view in VIEWS:
         runs = [read(f"{stage}_{view}_seed{seed}_test") for seed in SEEDS[stage]]
-        percent[view] = np.array([[100 * np.mean(run["gates"][run["spacing"] == s] == GATES) for s in SPACINGS] for run in runs])
+        percent[view] = np.array([[100 * np.mean(run["gates"][run["spacing"] == s] == GATES) for s in SPACINGS]
+                                  for run in runs])
     return percent
 
 
@@ -176,6 +177,8 @@ def text_numbers():
             print(f"Pilot, {view} seed {seed}, mean of all spacings at each test:", *curve.mean(axis=1).round().astype(int))
     courses = np.array(unseen_courses("main"))                          # [course, gate, (centre, half-width)]
     print("Courses that nobody can finish at 9 m:", sum(not possible(gates, 9.0) for gates in courses))
+    normal, fine = (np.genfromtxt(f"results/{name}.csv", delimiter=",", skip_header=1) for name in ("best", "best_fine"))
+    print("Perfect skier, largest change with steps half as large:", np.abs(fine - normal).max().round(1), "points")
 
     td3, ddpg = hopper_curves()[1].values()
     print("Hopper, tests at which TD3 is behind on average:", sum((td3 - ddpg).mean(axis=0) < 0), "of", td3.shape[1])
@@ -190,16 +193,32 @@ def text_numbers():
     print("B - A at 12 m, lowest and highest of the 20 pairs:", gain.mean(axis=1).min(), gain.mean(axis=1).max())
     boots = [gain[rng.integers(20, size=20)][:, rng.integers(400, size=400)].mean() for _ in range(10000)]
     print("B - A at 12 m, interval if the 400 courses are resampled too:", *np.percentile(boots, [2.5, 97.5]).round(1))
-    print("A perfect skier at 12 m that passes at least 20 cm inside every pole, with the view of A and of B:",
-          *(best(view, 12.0, 0.2).round(1) for view in "AB"))
+    for s in (12.0, 13.5):
+        print(f"A perfect skier at {s:g} m that passes at least 20 cm inside every pole, with the view of A and of B:",
+              *(best(view, s, 0.2).round(1) for view in "AB"))
 
-    percent = finished("main")["C"]                                     # a row for each run, a column for each spacing
+    percent = finished("main")                                          # a row for each run, a column for each spacing
+    b, c = percent["B"][:, 0], percent["C"][:, 0]                       # at 9 m
+    print(f"At 9 m, the best run of B: {b.max():.1f}, runs of C above it: {sum(c > b.max())},",
+          f"runs under 40% of B: {sum(b < 40)}, of C: {sum(c < 40)}")
     for s in (16.5, 22.5, 24):
-        c = percent[:, list(SPACINGS).index(s)]
+        c = percent["C"][:, list(SPACINGS).index(s)]
         print(f"C at {s:g} m, the runs under 100%:", *c[c < 100])
-    weak = percent[:, -1] < 100                                         # the runs of C under 100% at 24 m
-    print("C at 24 m on the curve courses, the same runs one test before the last:", *learning("main", "C")[weak, -2, -1])
-    print("B at 9 m on the curve courses, mean at each test:", *learning("main", "B")[:, :, 0].mean(axis=0).round(1))
+    weak = percent["C"][:, -1] < 100                                    # the runs of C under 100% at 24 m
+    at_24 = np.array([run[run["spacing"] == 24] for run in runs["C"]])  # [seed, course]
+    seed, course = np.nonzero(at_24["gates"] < 2)                       # out at gate 1 or 2, the only ones with a position
+    gate = at_24["gates"][seed, course].astype(int)                     # the gate that was missed, counted from 0
+    (centre, half), after = courses[course, gate].T, courses[course, gate + 1, 0]
+    off = at_24["x_gate2"][seed, course] - centre                       # how far the skier was from the middle of it
+    near = np.sign(off) == np.sign(after - centre)                      # missed on the side of the next gate
+    print(f"C at 24 m, descents that miss gate 1 or 2: {len(off)}, of these on the side of the next gate: {near.sum()},",
+          f"on average {100 * np.mean(abs(off) - half):.1f} cm outside the pole")
+    print("A and B at 24 m, the lowest run:", *(percent[view][:, -1].min() for view in "AB"))
+    b, c = learning("main", "B"), learning("main", "C")                 # the 20 curve courses: [seed, test, spacing]
+    print("C at 24 m on the curve courses, the same runs one test before the last:", *c[weak, -2, -1])
+    for view, curve in ("B", b), ("C", c):
+        print(f"{view} at 9 m on the curve courses, mean at each test:", *curve[:, :, 0].mean(axis=0).round(1))
+    print("C - B at 9 m on the curve courses, mean of the ten tests:", show((c - b)[:, :, 0].mean(axis=1)))
 
     print("Figure 5, the gate that each run of A misses:", *np.sort(at_12["A"]["gates"][:, 0] + 1).astype(int))
     for view in VIEWS:
@@ -208,11 +227,17 @@ def text_numbers():
         print(f"Figure 5, {len(there)} runs of {view} reach gate 8, on average at x = {there['x'].mean():.1f} m",
               f"with a sideways speed of {there['u'].mean():.1f} m/s")
     print("Courses at 12 m that no run of A finishes:", sum(done["A"].max(axis=0) == 0))
-    for view, run in at_12.items():
-        cleared = np.array([np.sum(run["gates"] >= gate) for gate in range(1, GATES + 1)])
-        print(f"{view} at 12 m, percentage of all descents that clear gate 3:", (100 * cleared[2] / run.size).round(1))
-        print(f"{view} at 12 m, percentage of its attempts at gates 2 to 10 that clear the gate:",
-              *(100 * cleared[1:] / cleared[:-1]).round(1), "or on average", (100 * (cleared[-1] / cleared[0]) ** (1 / 9)).round(1))
+    for gate in (3, 5):
+        a, b = (100 * np.mean(at_12[view]["gates"] >= gate, axis=1) for view in "AB")
+        print(f"Descents at 12 m that clear gate {gate}: A {show(a)}, B {show(b)}, B - A {show(b - a)}")
+    for s in (9, 10.5, 12):
+        one = {}                                                        # the percentage cleared of the gates 2 to 10 reached
+        for view in "AB":
+            gates = np.array([run["gates"][run["spacing"] == s] for run in runs[view]])                 # [seed, course]
+            cleared = np.array([np.sum(gates >= gate, axis=1) for gate in range(1, GATES + 1)])         # [gate, seed]
+            one[view] = 100 * cleared[1:].sum(axis=0) / cleared[:-1].sum(axis=0)
+        print(f"At {s:g} m, gates 2 to 10 cleared of those reached: A {show(one['A'])}, B {show(one['B'])},",
+              f"B - A {show(one['B'] - one['A'])}")
     turns = np.sign(np.diff(courses[:, :3, 0]))                         # which way gate 2 lies from gate 1, and 3 from 2
     same = turns[:, 0] == turns[:, 1]
     for view, run in at_12.items():
@@ -221,14 +246,16 @@ def text_numbers():
             there, misses = (run["gates"] > 1) & kind, (run["gates"] == 2) & kind       # past gate 2, and out at gate 3
             speed = [towards[seed][there[seed]].mean() for seed in SEEDS["main"]]
             clear = [100 * np.mean(run["gates"][seed][there[seed]] > 2) for seed in SEEDS["main"]]
-            print(f"{view} at 12 m, {name}: {show(speed)} m/s towards gate 3 on passing gate 2, {show(clear)}% clear gate 3,",
-                  f"and the {misses.sum()} descents that miss it had {towards[misses].mean():.1f} m/s")
-    far = np.abs(courses[:, 2, 0] - courses[:, 1, 0]) > np.mean(SIDESTEP)       # gate 3 is in the farther half of its range
+            print(f"{view} at 12 m, {name}: {show(speed)} m/s towards gate 3 on passing gate 2,",
+                  f"{show(clear)}% clear gate 3, and the {misses.sum()} that miss it had {towards[misses].mean():.1f} m/s")
+    far = np.abs(courses[:, 2, 0] - courses[:, 1, 0]) > np.mean(SIDESTEP)     # gate 3 is in the far half of its range
     for view in "BC":
         at_9 = np.array([run[run["spacing"] == 9] for run in runs[view]])
         towards = turns[:, 1] * at_9["u_gate2"]
-        print(f"{view} at 9 m, m/s towards gate 3 on passing gate 2, if gate 3 is more or less than {np.mean(SIDESTEP):.2f} m to",
-              "the side:", *(towards[(at_9["gates"] > 1) & kind].mean().round(1) for kind in (far, ~far)))
+        for name, kind in ("more", far), ("less", ~far):
+            speed = [towards[seed][(at_9["gates"][seed] > 1) & kind].mean() for seed in SEEDS["main"]]
+            print(f"{view} at 9 m, gate 3 {name} than {np.mean(SIDESTEP):.2f} m to the side:",
+                  f"{show(speed)} m/s towards gate 3 on passing gate 2")
 
 
 if __name__ == "__main__":
