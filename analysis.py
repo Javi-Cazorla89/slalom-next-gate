@@ -209,9 +209,10 @@ def text_numbers():
     for view, run in at_12.items():
         towards = turns[:, 1] * run["u_gate2"]                          # sideways speed towards gate 3 on passing gate 2
         for name, kind in ("all courses", same | ~same), ("same direction again", same), ("opposite direction", ~same):
-            there = (run["gates"] > 1) & kind
+            there, misses = (run["gates"] > 1) & kind, (run["gates"] == 2) & kind
             print(f"{view} at 12 m, {name}: {towards[there].mean():.1f} m/s towards gate 3 on passing gate 2,",
-                  f"{100 * np.mean(run['gates'][there] > 2):.1f}% clear gate 3")
+                  f"{100 * np.mean(run['gates'][there] > 2):.1f}% clear gate 3,",
+                  f"and the {misses.sum()} descents that miss it had {towards[misses].mean():.1f} m/s")
 
 
 if __name__ == "__main__":
