@@ -1,10 +1,10 @@
 """The published result: TD3 against DDPG on Hopper, after Fujimoto et al. (2018), Figure 5(b), at a smaller scale.
 
     python hopper.py TD3 0              trains TD3 with training seed 0 and tests it every 5,000 steps
+    python hopper.py random 3000        ten episodes with random actions, for scale
 
-The ten saved runs were made on 13 December 2026 for my earlier coursework project. This is a shorter version of the code
-that made them, and it gives the same numbers. No result is ever overwritten: to repeat a run, move its files away
-first, or the script stops at the end."""
+This is a shorter version of the code of my earlier coursework project. No result is ever overwritten: to repeat a run,
+move its files away first, or the script stops at the end."""
 import json
 import sys
 import time
@@ -54,11 +54,25 @@ def train_and_test(method, seed, steps=STEPS):
     return agent, rows
 
 
+def random_actions(seed):
+    """One episode with random actions from each test start. Returns one row for each, like the tests of an agent."""
+    env, rows = gym.make("Hopper-v5"), []
+    for start in STARTS:
+        env.reset(seed=start)
+        env.action_space.seed(30_000 + start)
+        total, length, fell, timed_out = 0.0, 0, False, False
+        while not (fell or timed_out):
+            _, reward, fell, timed_out, _ = env.step(env.action_space.sample())
+            total, length = total + float(reward), length + 1
+        rows.append(["random", seed, 0, start, total, length, fell, timed_out])
+    return rows
+
+
 if __name__ == "__main__":
     method, seed, start = sys.argv[1], int(sys.argv[2]), time.time()
-    agent, rows = train_and_test(method, seed)
+    agent, rows = (None, random_actions(seed)) if method == "random" else train_and_test(method, seed)
     name = f"hopper_{method}_seed{seed}"
     write_csv(name, ["method", "seed", "step", "reset_seed", "return", "length", "terminated", "truncated"], rows)
     with open(f"configs/{name}.json", "x") as f:
-        json.dump({"method": method, "seed": seed, "settings": agent_settings(agent), "steps": STEPS,
-                   "seconds": round(time.time() - start), "versions": versions()}, f, indent=2)
+        json.dump({"method": method, "seed": seed, "settings": agent and agent_settings(agent),
+                   "steps": STEPS if agent else 0, "seconds": round(time.time() - start), "versions": versions()}, f, indent=2)

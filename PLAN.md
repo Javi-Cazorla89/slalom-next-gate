@@ -227,3 +227,7 @@ Added on 23 December 2026, after the nine pilot runs and before any main run. Cl
 **Added on 23 December 2026 while the main runs were training, before any of their results were looked at**
 
 - Figure 4 also shows, as circles, how a perfect skier would do with each agent's view (left) and the differences between those numbers (right). `best.py` works this out backwards from gate ten, without any training. Finer checks put its numbers within about 3 points of the exact ones.
+
+**Added on 24 December 2026**
+
+- I decided to run the Hopper comparison again for this project instead of reusing my runs of 13 December. The settings and the training seeds are the same, and so are the results.
