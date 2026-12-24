@@ -186,7 +186,8 @@ def text_numbers():
         c = finished("main")["C"][:, list(SPACINGS).index(s)]
         print(f"C at {s:g} m, the runs under 100%:", *c[c < 100])
     print("C at 24 m on the curve courses, the same runs one test before the last:", *learning("main", "C")[c < 100, -2, -1])
-    print("B at 9 m on the curve courses, mean at each test:", *learning("main", "B")[:, :, 0].mean(axis=0).round().astype(int))
+    for view in "BC":
+        print(f"{view} at 9 m on the curve courses, mean at each test:", *learning("main", view)[:, :, 0].mean(axis=0).round(1))
 
     print("Figure 5, the gate that each run of A misses:", *np.sort(at_12["A"]["gates"][:, 0] + 1).astype(int))
     for view in VIEWS:
