@@ -14,6 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal
 import numpy as np
 from scipy import optimize, stats
 
+from best import best
 from slalom import DT, GATES, GRIP, SPACINGS, SPEED, STRIDE, VIEWS
 from train import unseen_courses
 
@@ -182,6 +183,8 @@ def text_numbers():
     print("B - A at 12 m, lowest and highest of the 20 pairs:", gain.mean(axis=1).min(), gain.mean(axis=1).max())
     boots = [gain[rng.integers(20, size=20)][:, rng.integers(400, size=400)].mean() for _ in range(10000)]
     print("B - A at 12 m, interval if the 400 courses are resampled too:", *np.percentile(boots, [2.5, 97.5]).round(1))
+    print("A perfect skier at 12 m that passes at least 20 cm inside every pole, with the view of A and of B:",
+          *(best(view, 12.0, 0.2).round(1) for view in "AB"))
 
     for s in (16.5, 22.5, 24):
         c = finished("main")["C"][:, list(SPACINGS).index(s)]

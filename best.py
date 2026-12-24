@@ -39,21 +39,23 @@ def leg(chance, half, spacing):
     return chance
 
 
-def best(view, spacing):
-    """The percentage of courses that a perfect skier with this view finishes."""
+def best(view, spacing, margin=0):
+    """The percentage of courses that a perfect skier with this view finishes. With a margin (in metres), it has to pass at
+    least this far inside every pole, as if all gates were narrower."""
+    halves = HALVES - margin
     # the gates that could come next, in groups that look the same to the skier
-    left = [(-d, half) for d in SIDES for half in HALVES]
-    right = [(d, half) for d in SIDES for half in HALVES]
+    left = [(-d, half) for d in SIDES for half in halves]
+    right = [(d, half) for d in SIDES for half in halves]
     told = {"A": [left + right], "B": [left, right], "C": [[gate] for gate in left + right]}[view]
     chance = np.ones((len(X), len(U), len(told)), dtype=np.float32)             # after gate ten the descent is finished
     for _ in range(GATES - 1):
         # the average over what the view may tell in the next gap, which the skier only finds out when that gap starts
-        legs = {half: leg(chance, half, spacing).mean(axis=2) for half in HALVES}
+        legs = {half: leg(chance, half, spacing).mean(axis=2) for half in halves}
         # the average over the gates in each group, with positions now from the centre of the gate before
         chance = np.stack([np.mean([legs[half][place(X - round(d / DX), X)] for d, half in gates], axis=0)
                            for gates in told], axis=2)
     # gate 1 is straight below the start
-    return 100 * np.mean([leg(chance, half, spacing)[place(0, X), place(0, U)] for half in HALVES])
+    return 100 * np.mean([leg(chance, half, spacing)[place(0, X), place(0, U)] for half in halves])
 
 
 if __name__ == "__main__":
