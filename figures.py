@@ -6,9 +6,9 @@ _style, _save and bootstrap_ci are the functions of Lab 8."""
 import matplotlib.pyplot as plt
 import numpy as np
 
-from analysis import PUBLISHED, SEEDS, bootstrap_ci, finished, hopper_curves, read
+from analysis import PUBLISHED, SEEDS, bootstrap_ci, finished, hopper_curves, learning, read
 from slalom import GATES, GRIP, SPACINGS, SPEED, VIEWS, shortest_gap
-from train import unseen_courses
+from train import TEST_EVERY, unseen_courses
 
 COLOURS = {"A": "#7B4FA3", "B": "#009E73", "C": "#C27C00", "TD3": "#D55E00", "DDPG": "#0072B2",
            "DDPG_episode": "#8a8a8a"}
@@ -172,9 +172,32 @@ def figure_paths(spacing=12.0):
     _save(fig, "fig5_paths")
 
 
+def figure_learning():
+    """Figure 6: the courses finished during training at four gate spacings, on the 20 courses of these tests, with a 95%
+    bootstrap interval over the 20 runs."""
+    fig, axes = plt.subplots(1, 4, figsize=(3.5, 1.65), sharex=True, sharey=True)
+    for ax, spacing in zip(axes, (9, 10.5, 12, 24)):
+        for view, name in VIEWS.items():
+            c = learning("main", view)[:, :, list(SPACINGS).index(spacing)]         # [training seed, test]
+            steps = TEST_EVERY / 1e6 * np.arange(1, c.shape[1] + 1)
+            low, high = zip(*[bootstrap_ci(c[:, j]) for j in range(c.shape[1])])
+            ax.fill_between(steps, low, high, color=COLOURS[view], alpha=0.2, linewidth=0)
+            ax.plot(steps, c.mean(axis=0), LINES[view], color=COLOURS[view], linewidth=1.6, label=f"{view}: {name}")
+        ax.set_title(f"{spacing} m")
+        ax.set_xlim(0, 1.06)
+        ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1"])
+        _style(ax)
+    axes[0].set_ylabel("Courses finished (%)")
+    fig.supxlabel("Training steps (millions)", fontsize=8, y=-0.11)
+    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.12),
+               columnspacing=1)
+    _save(fig, "fig6_learning")
+
+
 if __name__ == "__main__":
     figure_views()
     figure_physics()
     figure_hopper()
     figure_completion()
     figure_paths()
+    figure_learning()
