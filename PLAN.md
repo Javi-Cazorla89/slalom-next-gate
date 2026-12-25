@@ -185,7 +185,7 @@ I'm happy for the hypothesis to be wrong. As long as I've designed a good experi
 
 ## 11. Decisions made after the plan
 
-Everything above is the original plan, unchanged. The decisions below were made on 23 December 2026, before any pilot run. Claude Code suggested them. I chose the first two from the options it gave me.
+Everything above is the original plan, unchanged. I made the decisions below on 23 December 2026, before any pilot run, and discussed them with Claude Code.
 
 **Changes to the plan**
 
@@ -210,7 +210,7 @@ Everything above is the original plan, unchanged. The decisions below were made 
 
 ## 12. After the pilot
 
-Added on 23 December 2026, after the nine pilot runs and before any main run. Claude Code suggested the points below.
+Added on 23 December 2026, after the nine pilot runs and before any main run. I discussed the points below with Claude Code.
 
 **The pilot passed.** The code tests pass. At 24 m, A finished 100, 100 and 100% of the courses, B 100, 100 and 100%, and C 68, 100 and 100%. In that weaker run, C heads for the next gate too early when two left turns follow each other, and passes the wrong side of the pole by about 10 cm.
 
@@ -231,6 +231,6 @@ Added on 23 December 2026, after the nine pilot runs and before any main run. Cl
 **Added on 24 December 2026**
 
 - I decided to run the Hopper comparison again for this project instead of reusing my runs of 13 December. The settings and the training seeds are the same, and so are the results.
-- I decided to run the Hopper comparison at the full scale of the paper, with 1,000,000 steps and ten training seeds instead of 300,000 steps and five seeds. Claude Code suggested this after the review of the paper, and the other two points below. All three were set before these runs started.
+- I decided to run the Hopper comparison at the full scale of the paper, with 1,000,000 steps and ten training seeds instead of 300,000 steps and five seeds. I discussed this and the two points below with Claude Code, and all three were set before these runs started.
 - The measure is the mean return over the last ten tests, as in Table 2 of Fujimoto et al. (2018). There, TD3 reaches 3,305 and their own DDPG (the row called AHE) 1,062. I compare my TD3 and DDPG with a 95% bootstrap interval, without pairing the runs, as two runs with the same seed only start the same way.
 - In my shorter runs, DDPG scored about twice as much as in the paper. The code that the authors released makes all its updates at the end of each episode, while the library makes one after every step. Ten more runs of DDPG with their way of updating (DDPG_episode) test if this explains the difference.
