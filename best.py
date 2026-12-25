@@ -20,7 +20,6 @@ DU = GRIP * DT / FULL                   # one step of speed
 DX = DU * DT / 2                        # one step of position: in steps, a decision moves the skier by old plus new speed
 U = np.arange(-10 * FULL, 10 * FULL + 1)                # speeds up to 12 m/s, counted in steps
 X = np.arange(-175 * FULL, 175 * FULL + 1)              # positions up to 10 m, counted in steps
-SIDES = np.linspace(*SIDESTEP, 35)[1::2]                # sideways distances: the middles of 17 equal parts of their range
 HALVES = np.linspace(*WIDTH, 7)[1::2] / 2               # half-widths of a gate: the middles of 3 equal parts
 
 
@@ -43,13 +42,14 @@ def leg(chance, half, spacing):
     return chance
 
 
-def best(view, spacing, margin=0):
+def best(view, spacing, margin=0, sidestep=SIDESTEP):
     """The percentage of courses that a perfect skier with this view finishes. With a margin (in metres), it has to pass at
-    least this far inside every pole, as if all gates were narrower."""
+    least this far inside every pole, as if all gates were narrower. With another sidestep, the gates vary more or less."""
     halves = HALVES - margin
+    sides = np.linspace(*sidestep, 35)[1::2]            # sideways distances: the middles of 17 equal parts of their range
     # the gates that could come next, in groups that look the same to the skier
-    left = [(-d, half) for d in SIDES for half in halves]
-    right = [(d, half) for d in SIDES for half in halves]
+    left = [(-d, half) for d in sides for half in halves]
+    right = [(d, half) for d in sides for half in halves]
     told = {"A": [left + right], "B": [left, right], "C": [[gate] for gate in left + right]}[view]
     chance = np.ones((len(X), len(U), len(told)), dtype=np.float32)             # after gate ten the descent is finished
     for _ in range(GATES - 1):

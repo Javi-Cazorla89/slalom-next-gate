@@ -173,8 +173,8 @@ def show(x):
 
 
 def text_numbers():
-    """The other numbers that the text of the paper quotes, in its order. Those of the main runs were worked out after
-    seeing the main results, so they describe what happened and are not a test."""
+    """The other numbers that the text of the paper quotes, roughly in its order. Those of the main runs were worked out
+    after seeing the main results, so they describe what happened and are not a test."""
     pilot = finished("pilot")
     print("Pilot, B - A at 12 m and at 24 m:", *(pilot["B"] - pilot["A"]).mean(axis=0)[[2, -1]].round(1))
     for view in VIEWS:
@@ -204,6 +204,10 @@ def text_numbers():
     for s in (12.0, 13.5):
         print(f"A perfect skier at {s:g} m that passes at least 20 cm inside every pole, with the view of A and of B:",
               *(best(view, s, 0.2).round(1) for view in "AB"))
+    print("A perfect skier at 12 m if the gates are 1.5 to 6.8 m to the side, with the view of B:",
+          best("B", 12.0, sidestep=(1.5, 6.8)).round(1))
+    print("A perfect skier at 12 m if the gates are 0.5 to 7.8 m to the side, with the view of B and of C:",
+          *(best(view, 12.0, sidestep=(0.5, 7.8)).round(1) for view in "BC"))
 
     percent = finished("main")                                          # a row for each run, a column for each spacing
     b, c = percent["B"][:, 0], percent["C"][:, 0]                       # at 9 m
@@ -224,9 +228,11 @@ def text_numbers():
     print("A and B at 24 m, the lowest run:", *(percent[view][:, -1].min() for view in "AB"))
     b, c = learning("main", "B"), learning("main", "C")                 # the 20 curve courses: [seed, test, spacing]
     print("C at 24 m on the curve courses, the same runs one test before the last:", *c[weak, -2, -1])
-    for view, curve in ("B", b), ("C", c):
-        print(f"{view} at 9 m on the curve courses, mean at each test:", *curve[:, :, 0].mean(axis=0).round(1))
     print("C - B at 9 m on the curve courses, mean of the ten tests:", show((c - b)[:, :, 0].mean(axis=1)))
+    for view, spacings in ("A", (12, 13.5)), ("B", (9, 10.5)), ("C", (9, 10.5)):
+        for s in spacings:
+            curve = learning("main", view)[:, :, list(SPACINGS).index(s)]
+            print(f"{view} at {s:g} m on the curve courses, mean at each test:", *curve.mean(axis=0).round(1))
 
     print("Figure 5, the gate that each run of A misses:", *np.sort(at_12["A"]["gates"][:, 0] + 1).astype(int))
     for view in VIEWS:
