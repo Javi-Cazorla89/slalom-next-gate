@@ -93,7 +93,7 @@ def hopper_results():
     between methods, without pairing the runs. For scale, also the mean return of random actions."""
     last = {method: curves[:, -10:].mean(axis=1) for method, curves in hopper_curves().items()}
     for method, x in last.items():
-        print(f"{method:20s} {x.mean():7.1f}  [{', '.join(f'{end:.1f}' for end in bootstrap_ci(x))}]  runs:",
+        print(f"{method:20s} {x.mean():7.1f}  [{', '.join(f'{end:.0f}' for end in bootstrap_ci(x))}]  runs:",
               *np.sort(x).round().astype(int))
     for name, x in PUBLISHED.items():
         print(f"{name + ' in the paper':20s} {x:7.1f}")
@@ -199,6 +199,7 @@ def text_numbers():
     done = {view: 100.0 * (at_12[view]["gates"] == GATES) for view in VIEWS}
     gain, rng = done["B"] - done["A"], np.random.default_rng(0)
     print("B - A at 12 m, lowest and highest of the 20 pairs:", gain.mean(axis=1).min(), gain.mean(axis=1).max())
+    print("B at 12 m, the three weakest runs:", *np.sort(done["B"].mean(axis=1))[:3])
     boots = [gain[rng.integers(20, size=20)][:, rng.integers(400, size=400)].mean() for _ in range(10000)]
     print("B - A at 12 m, interval if the 400 courses are resampled too:", *np.percentile(boots, [2.5, 97.5]).round(1))
     for s in (12.0, 13.5):
@@ -252,6 +253,7 @@ def text_numbers():
             one[view] = 100 * cleared[1:].sum(axis=0) / cleared[:-1].sum(axis=0)
         print(f"At {s:g} m, gates 2 to 10 cleared of those reached: A {show(one['A'])}, B {show(one['B'])},",
               f"B - A {show(one['B'] - one['A'])}")
+    print(f"A at 12 m, descents that miss gate 1 or 2: {100 * np.mean(at_12['A']['gates'] < 2):.1f}%")
     turns = np.sign(np.diff(courses[:, :3, 0]))                         # which way gate 2 lies from gate 1, and 3 from 2
     same = turns[:, 0] == turns[:, 1]
     for view, run in at_12.items():
